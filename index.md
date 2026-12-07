@@ -4,7 +4,7 @@ layout: home
 nav_order: 1
 ---
 
-# harookie
+# 개인학습페이지
 
 Claude로 만든 개념 학습 노트를 모아 둔 곳입니다.
 
