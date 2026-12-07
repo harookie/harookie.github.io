@@ -1,0 +1,217 @@
+---
+title: ICMP 학습 가이드
+---
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ICMP 학습 가이드</title>
+<style>
+  :root {
+    --bg: #fafaf8; --fg: #1d1d1b; --muted: #6b6b66; --card: #ffffff; --line: #deded8;
+    --accent: #2a5db0; --accent-bg: #e8effa; --ok: #1f7a4d; --ok-bg: #e6f4ec;
+    --warn: #a15c00; --warn-bg: #fdf1dc; --code-bg: #f1f1ec;
+    --c-type: #dbe7fb; --c-code: #e4f2e4; --c-sum: #fbe9d6; --c-id: #f3dff5; --c-seq: #fff2bf; --c-data: #ececec;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #151618; --fg: #e8e8e4; --muted: #9a9a94; --card: #1e2023; --line: #35373b;
+      --accent: #7ba7ec; --accent-bg: #1d2a42; --ok: #6fd0a0; --ok-bg: #17302478;
+      --warn: #f0b660; --warn-bg: #3a2c14; --code-bg: #26282c;
+      --c-type: #243a5e; --c-code: #25422b; --c-sum: #4d3720; --c-id: #4a2a50; --c-seq: #51471a; --c-data: #2e3034;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--fg); font: 16px/1.75 -apple-system, "Apple SD Gothic Neo", "Noto Sans KR", system-ui, sans-serif; }
+  .wrap { max-width: 860px; margin: 0 auto; padding: 32px 16px 80px; }
+  h1 { font-size: 1.9rem; margin: 0 0 6px; }
+  .sub { color: var(--muted); margin: 0 0 28px; }
+  h2 { font-size: 1.35rem; margin: 48px 0 12px; padding-top: 8px; border-top: 1px solid var(--line); }
+  h3 { font-size: 1.05rem; margin: 24px 0 6px; }
+  p { margin: 10px 0; }
+  code { background: var(--code-bg); padding: 1px 6px; border-radius: 4px; font: 0.88em ui-monospace, "SF Mono", Menlo, monospace; }
+  pre { background: var(--code-bg); padding: 14px 16px; border-radius: 8px; overflow-x: auto; font: 0.85rem/1.6 ui-monospace, "SF Mono", Menlo, monospace; }
+  pre code { background: none; padding: 0; }
+  .toc { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 14px 20px; }
+  .toc ol { margin: 0; padding-left: 20px; }
+  .toc a { color: var(--accent); text-decoration: none; }
+  .box { border-radius: 10px; padding: 12px 16px; margin: 16px 0; border: 1px solid var(--line); background: var(--card); }
+  .box.tip { background: var(--accent-bg); border-color: transparent; }
+  .box.ok { background: var(--ok-bg); border-color: transparent; }
+  .box.warn { background: var(--warn-bg); border-color: transparent; }
+  .box b.t { display: block; margin-bottom: 2px; }
+  table { border-collapse: collapse; width: 100%; font-size: 0.93rem; background: var(--card); }
+  th, td { border: 1px solid var(--line); padding: 8px 10px; text-align: left; vertical-align: top; }
+  th { background: var(--code-bg); }
+  .scroll { overflow-x: auto; }
+
+  /* 헤더 비트 도식 */
+  .bits { display: grid; grid-template-columns: repeat(32, minmax(0, 1fr)); border: 1px solid var(--line); border-radius: 8px; overflow: hidden; margin: 16px 0 4px; min-width: 560px; }
+  .bits div { padding: 14px 4px; text-align: center; font-size: 0.85rem; border-right: 1px solid var(--line); border-bottom: 1px solid var(--line); line-height: 1.35; }
+  .bits .type { grid-column: span 8; background: var(--c-type); }
+  .bits .code { grid-column: span 8; background: var(--c-code); }
+  .bits .sum  { grid-column: span 16; background: var(--c-sum); }
+  .bits .id   { grid-column: span 16; background: var(--c-id); }
+  .bits .seq  { grid-column: span 16; background: var(--c-seq); }
+  .bits .data { grid-column: span 32; background: var(--c-data); color: var(--muted); border-bottom: 0; }
+  .ruler { display: grid; grid-template-columns: repeat(4, 1fr); font-size: 0.72rem; color: var(--muted); min-width: 560px; }
+  .ruler span:nth-child(n+2) { text-align: right; }
+  .bits small { display: block; color: var(--muted); font-size: 0.72rem; }
+
+  /* 시퀀스 다이어그램 */
+  .seqd { display: grid; grid-template-columns: 1fr 1fr; gap: 0; position: relative; margin: 16px 0; background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 14px 10px; }
+  .seqd .who { text-align: center; font-weight: 700; padding-bottom: 8px; }
+  .msg { grid-column: 1 / -1; display: flex; align-items: center; margin: 8px 0; font-size: 0.85rem; }
+  .msg .line { flex: 1; height: 2px; background: var(--accent); position: relative; margin: 0 10px; }
+  .msg.l .line::after { content: ""; position: absolute; right: -2px; top: -4px; border-left: 8px solid var(--accent); border-top: 5px solid transparent; border-bottom: 5px solid transparent; }
+  .msg.r { flex-direction: row-reverse; }
+  .msg.r .line { background: var(--ok); }
+  .msg.r .line::after { content: ""; position: absolute; left: -2px; top: -4px; border-right: 8px solid var(--ok); border-top: 5px solid transparent; border-bottom: 5px solid transparent; }
+  .msg .lbl { width: 46%; text-align: center; }
+
+  .pill { display: inline-block; padding: 0 8px; border-radius: 999px; font-size: 0.8rem; }
+  .pill.id { background: var(--c-id); } .pill.seq { background: var(--c-seq); }
+  .legend span { margin-right: 10px; }
+</style>
+</head>
+<body>
+<a href="/notes.html">← 개념 노트 목록</a>
+<div class="wrap">
+
+<h1>ICMP 학습 가이드</h1>
+<p class="sub">ping의 기초: ICMP, Echo, Identifier, Sequence</p>
+
+<nav class="toc">
+  <ol>
+    <li><a href="#what">ICMP란 무엇인가</a></li>
+    <li><a href="#flow">ping은 어떻게 동작하나 (Echo Request / Reply)</a></li>
+    <li><a href="#packet">패킷 구조</a></li>
+    <li><a href="#idseq">Identifier와 Sequence</a></li>
+    <li><a href="#checksum">Checksum</a></li>
+    <li><a href="#terms">용어 정리 (RTT, TTL, payload)</a></li>
+  </ol>
+</nav>
+
+<h2 id="what">1. ICMP란 무엇인가</h2>
+<p><b>ICMP(Internet Control Message Protocol)</b>는 IP 네트워크에서 <b>"상태 보고와 진단"</b>을 위해 쓰는 프로토콜입니다. 사용자 데이터를 나르는 용도가 아니라, 네트워크 장비와 호스트가 서로에게 "지금 이런 일이 있다"고 알려 주는 용도입니다.</p>
+<ul>
+  <li><b>오류 보고</b>: "목적지에 도달할 수 없음(Destination Unreachable)", "TTL 초과(Time Exceeded)" 등</li>
+  <li><b>진단</b>: "살아 있니?"를 묻는 Echo Request와 "응, 살아 있어"의 Echo Reply (= <code>ping</code>)</li>
+</ul>
+<p>ICMP는 TCP나 UDP 같은 전송 계층 프로토콜이 아니라 <b>IP 바로 위에서 IP 패킷 안에 담겨</b> 전달됩니다. IP 헤더의 Protocol 필드가 <code>1</code>이면 "이 패킷의 내용물은 ICMP"라는 뜻입니다. 그래서 <b>포트 번호가 없습니다.</b></p>
+
+<div class="box tip"><b class="t">핵심 포인트</b>
+ping은 "서버의 서비스(웹, DB 등)가 살아 있는가"가 아니라 <b>"IP 계층에서 그 서버(의 OS 네트워크 스택)가 응답하는가"</b>를 확인합니다. 그래서 서버의 on/off를 빠르게 확인하는 용도에 적합합니다.</div>
+
+<h3>자주 보는 ICMP 메시지 종류 (Type)</h3>
+<div class="scroll"><table>
+  <tr><th>Type</th><th>이름</th><th>용도</th></tr>
+  <tr><td>8</td><td>Echo Request</td><td>"살아 있니?" (ping 요청)</td></tr>
+  <tr><td>0</td><td>Echo Reply</td><td>"응" (ping 응답)</td></tr>
+  <tr><td>3</td><td>Destination Unreachable</td><td>목적지/포트에 도달할 수 없음 (Code로 세부 이유 구분)</td></tr>
+  <tr><td>11</td><td>Time Exceeded</td><td>TTL이 0이 되어 폐기됨 (traceroute가 활용)</td></tr>
+</table></div>
+<p>ping이 쓰는 것은 <b>Type 8(보냄)과 Type 0(받음)</b>입니다.</p>
+
+<h2 id="flow">2. ping은 어떻게 동작하나</h2>
+<p>동작은 단순합니다. 보내는 쪽이 Echo Request를 보내고, 받은 쪽 OS가 <b>내용을 그대로 복사해서</b> Echo Reply로 돌려줍니다. 받는 쪽에 별도 프로그램이 떠 있을 필요가 없고, OS 커널이 자동으로 응답합니다.</p>
+
+<div class="seqd">
+  <div class="who">보내는 쪽</div><div class="who">대상 서버</div>
+  <div class="msg l"><span class="lbl">Echo Request<br><small>Type=8, id=1234, seq=1</small></span><span class="line"></span><span class="lbl"></span></div>
+  <div class="msg r"><span class="lbl">Echo Reply<br><small>Type=0, id=1234, seq=1</small></span><span class="line"></span><span class="lbl"></span></div>
+</div>
+
+<p>응답이 오면 "살아 있음", 정해진 시간 안에 응답이 없으면 "응답 없음(타임아웃)"입니다. 단, 응답이 없다고 반드시 죽은 것은 아닙니다. 방화벽이 ICMP를 막았거나, 패킷이 중간에 유실됐을 수도 있습니다. 그래서 여러 번 재시도한 뒤 판정하는 것입니다.</p>
+
+<h2 id="packet">3. 패킷 구조</h2>
+<p>네트워크로 나가는 패킷은 겹겹이 포장됩니다. ping 한 개는 이렇게 생겼습니다.</p>
+<pre><code>[ IP 헤더 (20바이트) ][ ICMP 헤더 (8바이트) ][ payload (선택, 0바이트도 가능) ]
+                      └─ 우리가 직접 만드는 부분</code></pre>
+
+<h3>ICMP Echo 헤더 (8바이트 = 64비트)</h3>
+<div class="scroll">
+  <div class="bits">
+    <div class="type"><b>Type</b><small>1바이트</small></div>
+    <div class="code"><b>Code</b><small>1바이트</small></div>
+    <div class="sum"><b>Checksum</b><small>2바이트</small></div>
+    <div class="id"><b>Identifier</b><small>2바이트</small></div>
+    <div class="seq"><b>Sequence Number</b><small>2바이트</small></div>
+    <div class="data">payload (선택. 0바이트도 가능)</div>
+  </div>
+  <div class="ruler"><span>0비트</span><span>8</span><span>16</span><span>31</span></div>
+</div>
+
+<div class="scroll"><table>
+  <tr><th>필드</th><th>크기</th><th>Echo Request 값</th><th>설명</th></tr>
+  <tr><td>Type</td><td>1B</td><td><code>8</code></td><td>메시지 종류. 요청=8, 응답=0</td></tr>
+  <tr><td>Code</td><td>1B</td><td><code>0</code></td><td>Type의 세부 구분. Echo에서는 항상 0</td></tr>
+  <tr><td>Checksum</td><td>2B</td><td>계산해서 넣음</td><td>헤더가 손상되지 않았는지 확인하는 값 (아래 5장)</td></tr>
+  <tr><td>Identifier</td><td>2B</td><td>보내는 쪽이 정함</td><td>"이 요청은 <b>누구(어느 프로그램)</b>의 것인가"</td></tr>
+  <tr><td>Sequence</td><td>2B</td><td>보내는 쪽이 정함</td><td>"이 요청은 <b>몇 번째</b>인가"</td></tr>
+</table></div>
+<p>raw socket으로 받으면 응답 앞에 <b>IP 헤더(보통 20바이트)가 붙어서</b> 옵니다. ICMP 헤더는 그 뒤부터 시작합니다. 파싱할 때 이 오프셋을 건너뛰어야 합니다.</p>
+
+<h2 id="idseq">4. Identifier와 Sequence</h2>
+<p>이 둘은 <b>보내는 쪽이 자유롭게 정하는 꼬리표</b>이고, 받는 쪽은 의미를 해석하지 않고 <b>그대로 복사해서 돌려줄 뿐</b>입니다. 그래서 응답이 돌아왔을 때 "이게 내가 보낸 어떤 요청의 응답인지"를 알아보는 용도로 씁니다.</p>
+
+<div class="box"><b class="t">택배 송장에 비유하면</b>
+<span class="pill id">Identifier</span> = "보낸 사람/프로젝트 번호". 여러 프로그램이 동시에 ping을 쓸 때 내 것만 골라내기 위한 번호<br>
+<span class="pill seq">Sequence</span> = "몇 번째 상자인지". 같은 프로그램이 연속해서 보낼 때 요청을 구분하기 위한 번호<br>
+받는 쪽은 송장 내용을 읽지 않고 <b>같은 송장을 붙여서 그대로 돌려보냅니다.</b></div>
+
+<h3>예시: 한 서버에서 프로그램 두 개가 동시에 ping을 쓸 때</h3>
+<p>raw socket은 서버로 들어오는 <b>모든 ICMP 응답을 받습니다.</b> 프로그램 A와 B가 각자 ping을 보내면, 두 프로그램 모두 상대의 응답까지 받게 됩니다.</p>
+<div class="scroll"><table>
+  <tr><th>패킷</th><th>Identifier</th><th>Sequence</th><th>누구의 것?</th></tr>
+  <tr><td>프로그램 A 요청 #1</td><td>1234</td><td>1</td><td>A</td></tr>
+  <tr><td>프로그램 A 요청 #2</td><td>1234</td><td>2</td><td>A</td></tr>
+  <tr><td>프로그램 B 요청 #1</td><td>5678</td><td>1</td><td>B</td></tr>
+</table></div>
+<p>A는 받은 응답의 Identifier가 <code>1234</code>인 것만 자기 것으로 취급하고, <code>5678</code>은 무시합니다. Sequence가 1인지 2인지로 "몇 번째 시도의 응답인가"도 구분합니다. 예를 들어 1차 시도의 응답이 늦게 도착해도 2차 시도의 응답으로 오인하지 않습니다.</p>
+
+<h3>Identifier 값은 어떻게 정하나?</h3>
+<p>관례적으로 <b>프로세스 ID(PID)의 하위 16비트</b>를 씁니다. 이렇게 하면 같은 서버에서 도는 다른 ping 프로세스와 겹치지 않을 가능성이 높습니다. 필드가 16비트이므로 값의 범위는 <code>0 ~ 65535</code>입니다.</p>
+
+<h3>Sequence는 어떻게 정하나?</h3>
+<p>보통 <code>0</code> 또는 <code>1</code>부터 요청마다 1씩 올립니다. 역시 16비트라 <code>65535</code> 다음은 <code>0</code>으로 돌아갑니다.</p>
+
+<div class="box warn"><b class="t">대상 호스트가 많을 때의 함정</b>
+Identifier(16비트)와 Sequence(16비트)를 합쳐도 약 42억 가지지만, 각각은 <b>65,536 가지</b>뿐입니다. 호스트마다 Sequence를 하나씩 배정하려 해도 <b>65,536대를 넘으면 한 필드에 들어가지 않습니다.</b><br>
+그래서 "어느 호스트의 응답인가"는 Sequence가 아니라 <b>응답 패킷의 출발지 IP 주소</b>로 찾는 것이 가장 단순합니다. Identifier는 "내 프로그램의 응답인가"를 거르는 용도로, Sequence는 "몇 번째 시도(라운드)의 응답인가"를 구분하는 용도로 씁니다.</div>
+
+<h2 id="checksum">5. Checksum</h2>
+<p>ICMP 헤더(와 payload)가 전송 중 깨지지 않았는지 확인하는 16비트 값입니다. <b>Echo Request는 보내는 쪽이 직접 계산해서 넣어야 합니다.</b> 틀리면 받는 쪽 OS가 조용히 버려서 응답이 오지 않습니다. 계산 방법은 다음과 같습니다.</p>
+<ol>
+  <li>체크섬 필드를 <code>0</code>으로 두고 헤더 전체를 만든다.</li>
+  <li>전체를 <b>16비트(2바이트)씩 끊어서 모두 더한다.</b> (길이가 홀수면 끝에 0 한 바이트를 덧붙임)</li>
+  <li>합이 16비트를 넘으면 넘친 부분(캐리)을 다시 아래에 더한다. 넘치지 않을 때까지 반복.</li>
+  <li>결과를 <b>비트 반전(~)</b>한 값이 체크섬이다.</li>
+</ol>
+<pre><code>def checksum(data: bytes) -> int:
+    if len(data) % 2:
+        data += b"\x00"
+    total = sum(int.from_bytes(data[i:i+2], "big") for i in range(0, len(data), 2))
+    while total >> 16:
+        total = (total &amp; 0xFFFF) + (total >> 16)
+    return ~total &amp; 0xFFFF</code></pre>
+<p>받는 쪽은 체크섬 필드를 포함해 같은 계산을 했을 때 결과가 <code>0</code>이면 정상으로 봅니다.</p>
+
+<h2 id="terms">6. 용어 정리</h2>
+<div class="scroll"><table>
+  <tr><th>용어</th><th>뜻</th><th>참고</th></tr>
+  <tr><td>RTT</td><td>Round-Trip Time. 요청을 보내고 응답이 돌아올 때까지 걸린 시간</td><td>응답 지연 측정과 타임아웃 값 결정에 참고</td></tr>
+  <tr><td>TTL</td><td>Time To Live. IP 헤더 필드로, 라우터를 지날 때마다 1씩 줄고 0이 되면 패킷이 폐기됨 (무한 순환 방지)</td><td>traceroute가 이 값을 1부터 늘려 가며 경로를 찾음</td></tr>
+  <tr><td>payload</td><td>헤더 뒤에 붙는 실제 데이터</td><td>0바이트도 가능. 받는 쪽은 그대로 돌려줌</td></tr>
+  <tr><td>raw socket</td><td>IP 위의 프로토콜 헤더를 프로그램이 직접 만들어 보내고 받는 소켓</td><td>ICMP를 직접 다룰 때 사용 (root 또는 CAP_NET_RAW 필요)</td></tr>
+  <tr><td>타임아웃</td><td>응답을 기다리는 최대 시간</td><td>너무 짧으면 느린 응답을 "응답 없음"으로 오판함</td></tr>
+</table></div>
+
+<div class="box ok"><b class="t">정리</b>
+ICMP Echo는 "8바이트 헤더 하나 보내고, 같은 꼬리표(Identifier, Sequence)가 붙은 응답이 오는지 보는 것"이 전부입니다.
+Identifier는 <b>누구의</b>, Sequence는 <b>몇 번째</b>, 출발지 IP는 <b>어느 호스트의</b> 응답인지를 알려 줍니다.</div>
+
+</div>
+</body>
+</html>
