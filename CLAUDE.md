@@ -74,7 +74,8 @@ bundle exec jekyll build
 
 ## 6. 커밋
 
-- 노트를 추가하고 게시까지 하는 과정은 `/publish` 스킬(`.claude/skills/publish/SKILL.md`)에 정리되어 있다. 사용자가 `/publish`를 입력하면 그 순서를 따른다.
+- 노트를 추가하고 게시까지 하는 과정은 `/publish` 스킬에 정리되어 있다. 사용자가 `/publish`를 입력하면 그 순서를 따른다.
+  이 스킬은 repo가 아니라 각 호스트의 개인 스킬(`~/.claude/skills/publish/SKILL.md`)로 두어, 어느 폴더에서 시작한 세션에서든 쓸 수 있다.
 - 커밋과 push는 사용자가 요청할 때만 한다.
 - 커밋 메시지 형식: `notes: add <slug>` (수정이면 `notes: update <slug>`)
 - `_site/`, `.jekyll-cache/`는 커밋하지 않는다 (`.gitignore`에 있음).
