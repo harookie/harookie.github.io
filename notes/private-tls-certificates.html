@@ -1,0 +1,874 @@
+---
+title: 사설 TLS 인증서 (Rocky Linux 8~10)
+---
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>사설 TLS 인증서 (Rocky Linux 8~10)</title>
+<style>
+  :root {
+    --bg: #ffffff; --fg: #1f2328; --muted: #59636e; --line: #d1d9e0;
+    --accent: #1a7f37; --accent-bg: #dafbe1; --warn: #9a6700; --warn-bg: #fff8c5;
+    --info: #0969da; --info-bg: #ddf4ff; --code-bg: #f6f8fa; --code-fg: #1f2328;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #0d1117; --fg: #e6edf3; --muted: #9198a1; --line: #3d444d;
+      --accent: #3fb950; --accent-bg: #12261e; --warn: #d29922; --warn-bg: #272115;
+      --info: #4493f8; --info-bg: #121d2f; --code-bg: #151b23; --code-fg: #e6edf3;
+    }
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--bg); color: var(--fg);
+    font: 16px/1.7 -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Noto Sans KR", "Segoe UI", sans-serif;
+  }
+  .layout { display: grid; grid-template-columns: 260px minmax(0, 1fr); max-width: 1200px; margin: 0 auto; }
+  nav {
+    position: sticky; top: 0; align-self: start; height: 100vh; overflow-y: auto;
+    padding: 32px 20px; border-right: 1px solid var(--line); font-size: 14px;
+  }
+  nav h2 { font-size: 13px; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); margin: 0 0 8px; }
+  nav ol { padding-left: 18px; margin: 0 0 20px; }
+  nav a { color: var(--fg); text-decoration: none; }
+  nav a:hover { color: var(--info); }
+  main { padding: 40px 48px 120px; }
+  header h1 { font-size: 30px; line-height: 1.3; margin: 0 0 8px; }
+  header p { color: var(--muted); margin: 0; }
+  h2 { font-size: 23px; margin: 56px 0 12px; padding-bottom: 6px; border-bottom: 1px solid var(--line); }
+  h3 { font-size: 18px; margin: 32px 0 8px; }
+  code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: .9em; background: var(--code-bg); padding: .1em .35em; border-radius: 4px; }
+  pre {
+    position: relative; background: var(--code-bg); color: var(--code-fg); border: 1px solid var(--line);
+    border-radius: 8px; padding: 14px 16px; overflow-x: auto; font-size: 13.5px; line-height: 1.55;
+  }
+  pre code { background: none; padding: 0; font-size: inherit; }
+  pre .file { display: block; color: var(--muted); font-size: 12px; margin-bottom: 6px; }
+  .copy {
+    position: absolute; top: 8px; right: 8px; font-size: 12px; padding: 2px 10px; cursor: pointer;
+    border: 1px solid var(--line); border-radius: 6px; background: var(--bg); color: var(--muted);
+  }
+  .copy:hover { color: var(--fg); }
+  table { width: 100%; border-collapse: collapse; margin: 12px 0 20px; font-size: 14.5px; }
+  th, td { border: 1px solid var(--line); padding: 8px 10px; text-align: left; vertical-align: top; }
+  th { background: var(--code-bg); }
+  .note, .warn, .tip { border-left: 4px solid; border-radius: 6px; padding: 10px 14px; margin: 16px 0; }
+  .note { border-color: var(--info); background: var(--info-bg); }
+  .warn { border-color: var(--warn); background: var(--warn-bg); }
+  .tip { border-color: var(--accent); background: var(--accent-bg); }
+  .note p, .warn p, .tip p { margin: 4px 0; }
+  .step { display: inline-block; min-width: 26px; height: 26px; line-height: 26px; text-align: center; border-radius: 13px; background: var(--info); color: #fff; font-size: 13px; font-weight: 600; margin-right: 8px; }
+  .diagram { font-family: ui-monospace, Menlo, monospace; font-size: 13.5px; white-space: pre; background: var(--code-bg); border: 1px solid var(--line); border-radius: 8px; padding: 16px; overflow-x: auto; line-height: 1.5; }
+  @media (max-width: 860px) {
+    .layout { display: block; }
+    nav { position: static; height: auto; border-right: 0; border-bottom: 1px solid var(--line); }
+    main { padding: 24px 18px 80px; }
+  }
+  .back { display: block; max-width: 1200px; margin: 0 auto; padding: 12px 20px; font-size: 14px; color: var(--info); text-decoration: none; border-bottom: 1px solid var(--line); }
+</style>
+</head>
+<body>
+<a class="back" href="/notes.html">← 개념 노트 목록</a>
+<div class="layout">
+<nav>
+  <h2>기본 개념</h2>
+  <ol>
+    <li><a href="#pki">PKI와 사설 인증서</a></li>
+    <li><a href="#chain">인증서 체인</a></li>
+    <li><a href="#x509">X.509 구조와 확장</a></li>
+    <li><a href="#formats">파일 형식과 확장자</a></li>
+    <li><a href="#validity">유효기간</a></li>
+    <li><a href="#rocky">Rocky Linux 버전별 차이</a></li>
+  </ol>
+  <h2>튜토리얼</h2>
+  <ol start="7">
+    <li><a href="#t-prep">환경 확인과 준비</a></li>
+    <li><a href="#t-ca">루트 CA 만들기</a></li>
+    <li><a href="#t-server">서버 키와 CSR 만들기</a></li>
+    <li><a href="#t-sign">CA로 서버 인증서 서명</a></li>
+    <li><a href="#t-verify">결과 검증</a></li>
+    <li><a href="#t-install">웹 서버에 적용</a></li>
+    <li><a href="#t-trust">클라이언트에 CA 신뢰 등록</a></li>
+    <li><a href="#t-renew">만료 점검과 갱신</a></li>
+  </ol>
+  <h2>다중 호스트 구성</h2>
+  <ol start="15">
+    <li><a href="#m-overview">구성 개요</a></li>
+    <li><a href="#m-script">일괄 생성 스크립트</a></li>
+    <li><a href="#m-deploy">배포와 공통 설정</a></li>
+    <li><a href="#m-web">host1: nginx + Tomcat</a></li>
+    <li><a href="#m-kafka">host3~5: Kafka</a></li>
+    <li><a href="#m-docker">Docker tlsverify</a></li>
+    <li><a href="#m-renew">갱신·IP 변경·호스트 추가</a></li>
+  </ol>
+  <h2>부록</h2>
+  <ol start="22">
+    <li><a href="#trouble">문제 해결</a></li>
+    <li><a href="#cheat">명령어 요약</a></li>
+  </ol>
+</nav>
+
+<main>
+<header>
+  <h1>Rocky Linux 8~10 사설 인증서<br>기본 개념과 튜토리얼</h1>
+  <p>OpenSSL로 사설 루트 CA를 만들고, 서버 인증서를 발급해 웹 서버와 클라이언트에 적용하는 과정을 정리했습니다. 모든 명령은 Rocky Linux 8, 9, 10에서 그대로 쓸 수 있게 작성했습니다.</p>
+</header>
+
+<!-- ============ 개념 ============ -->
+<h2 id="pki">1. PKI와 사설 인증서</h2>
+<p><b>PKI(공개 키 기반 구조)</b>는 "이 공개 키가 정말 이 서버의 것인가"를 제3자(CA)의 서명으로 보증하는 체계입니다. TLS(HTTPS) 연결에서 클라이언트는 서버가 보낸 인증서를 받아, 자기가 신뢰하는 CA가 서명했는지 확인합니다.</p>
+<table>
+  <tr><th>구분</th><th>공인 인증서</th><th>사설 인증서</th></tr>
+  <tr><td>발급 주체</td><td>Let's Encrypt, DigiCert 같은 공인 CA</td><td>조직이 직접 운영하는 CA(이 문서에서 만드는 CA)</td></tr>
+  <tr><td>신뢰 방식</td><td>OS와 브라우저에 CA가 미리 들어 있음</td><td>각 클라이언트에 CA 인증서를 <b>직접 설치</b>해야 함</td></tr>
+  <tr><td>쓰는 곳</td><td>인터넷에 공개된 서비스</td><td>내부망 서비스, 개발·테스트 환경, 사내 API, mTLS</td></tr>
+  <tr><td>도메인</td><td>공인 도메인만 가능</td><td><code>.internal</code> 같은 내부 도메인, 사설 IP도 가능</td></tr>
+</table>
+<div class="note"><p><b>자체 서명(self-signed) 인증서와 사설 CA 방식의 차이</b><br>
+서버 인증서 하나를 자체 서명하면, 서버마다 클라이언트에 따로 예외 처리를 해야 합니다. 사설 루트 CA를 하나 만들고 그 CA로 서버 인증서를 발급하면, 클라이언트에는 <b>CA 인증서 하나만</b> 신뢰 등록하면 됩니다. 이 문서는 사설 CA 방식을 따릅니다.</p></div>
+
+<h2 id="chain">2. 인증서 체인</h2>
+<div class="diagram">┌──────────────────────────┐
+│  루트 CA (Root CA)        │  자기 자신이 서명. 클라이언트 신뢰 저장소에 설치
+│  ca.crt / ca.key         │  키는 오프라인 보관. 유효기간 10~20년
+└────────────┬─────────────┘
+             │ 서명
+┌────────────▼─────────────┐
+│  중간 CA (선택)           │  루트 대신 실제 발급을 담당
+│  intermediate.crt        │  유출되면 이 CA만 폐기하면 됨
+└────────────┬─────────────┘
+             │ 서명
+┌────────────▼─────────────┐
+│  서버 인증서 (End-entity) │  웹 서버에 설치. 유효기간 825일 이하 권장
+│  server.crt / server.key │
+└──────────────────────────┘</div>
+<p>클라이언트는 서버 인증서에서 시작해 서명을 한 단계씩 따라 올라가, 신뢰 저장소에 있는 루트 CA에 닿으면 검증에 성공합니다. 중간 CA를 쓴다면 서버는 <b>서버 인증서 + 중간 CA 인증서</b>(fullchain)를 함께 보내야 합니다.</p>
+<div class="tip"><p>소규모 내부망이나 테스트 환경이라면 <b>루트 CA → 서버 인증서</b>의 2단계 구조로 충분합니다. 이 튜토리얼도 2단계 구조로 진행합니다.</p></div>
+
+<h2 id="x509">3. X.509 인증서 구조와 주요 확장</h2>
+<h3>기본 필드</h3>
+<table>
+  <tr><th>필드</th><th>설명</th></tr>
+  <tr><td>Version</td><td>v3. 확장(Extension)을 쓰려면 v3여야 함</td></tr>
+  <tr><td>Serial Number</td><td>CA가 발급한 인증서마다 다른 일련번호</td></tr>
+  <tr><td>Signature Algorithm</td><td>예: <code>sha256WithRSAEncryption</code>. SHA-1은 쓰지 않음</td></tr>
+  <tr><td>Issuer</td><td>발급자(서명한 CA)의 이름</td></tr>
+  <tr><td>Validity</td><td><code>notBefore</code>(시작) ~ <code>notAfter</code>(만료)</td></tr>
+  <tr><td>Subject</td><td>인증서 주체. <code>C</code>(국가), <code>O</code>(조직), <code>CN</code>(일반 이름) 등</td></tr>
+  <tr><td>Subject Public Key Info</td><td>공개 키와 알고리즘(RSA, EC 등)</td></tr>
+</table>
+<h3>v3 확장 (사설 인증서에서 꼭 챙길 것)</h3>
+<table>
+  <tr><th>확장</th><th>CA 인증서</th><th>서버 인증서</th><th>설명</th></tr>
+  <tr><td><code>basicConstraints</code></td><td><code>critical, CA:TRUE</code></td><td><code>CA:FALSE</code></td><td>이 인증서가 다른 인증서를 서명할 수 있는지</td></tr>
+  <tr><td><code>keyUsage</code></td><td><code>keyCertSign, cRLSign</code></td><td><code>digitalSignature, keyEncipherment</code></td><td>키를 쓸 수 있는 용도</td></tr>
+  <tr><td><code>extendedKeyUsage</code></td><td>(생략)</td><td><code>serverAuth</code></td><td>TLS 서버용. 클라이언트 인증용이면 <code>clientAuth</code></td></tr>
+  <tr><td><code>subjectAltName</code> (SAN)</td><td>(생략)</td><td><b>필수</b>. <code>DNS:</code>, <code>IP:</code></td><td>접속할 호스트 이름과 IP. 브라우저는 CN이 아니라 <b>SAN만</b> 확인함</td></tr>
+  <tr><td><code>subjectKeyIdentifier</code> / <code>authorityKeyIdentifier</code></td><td>권장</td><td>권장</td><td>체인을 구성할 때 어떤 CA 키로 서명했는지 찾는 데 쓰임</td></tr>
+</table>
+<div class="warn"><p><b>SAN이 없으면</b> Chrome, Firefox, curl 같은 최신 클라이언트는 CN이 맞더라도 인증서를 거부합니다(<code>ERR_CERT_COMMON_NAME_INVALID</code>). 접속에 쓸 이름과 IP를 모두 SAN에 넣으세요.</p></div>
+
+<h2 id="formats">4. 파일 형식과 확장자</h2>
+<table>
+  <tr><th>확장자</th><th>내용</th><th>비고</th></tr>
+  <tr><td><code>.key</code></td><td>개인 키</td><td>절대 외부로 내보내지 않음. 권한 <code>600</code></td></tr>
+  <tr><td><code>.csr</code></td><td>인증서 서명 요청(Certificate Signing Request)</td><td>공개 키와 Subject, 요청 확장이 들어 있음. CA에 제출</td></tr>
+  <tr><td><code>.crt</code>, <code>.cer</code>, <code>.pem</code></td><td>인증서</td><td>대부분 PEM(Base64 텍스트, <code>-----BEGIN CERTIFICATE-----</code>)</td></tr>
+  <tr><td><code>.der</code></td><td>바이너리(DER) 인증서</td><td>Windows, Java 일부에서 사용</td></tr>
+  <tr><td><code>.p12</code>, <code>.pfx</code></td><td>PKCS#12. 인증서 + 개인 키 + 체인을 하나로 묶은 파일</td><td>암호로 보호. Windows IIS, Java(Tomcat)에서 사용</td></tr>
+  <tr><td><code>.srl</code></td><td>CA가 다음에 쓸 일련번호</td><td><code>-CAcreateserial</code>이 자동으로 만듦</td></tr>
+</table>
+<p>Rocky Linux에서 쓰는 표준 위치는 다음과 같습니다.</p>
+<table>
+  <tr><th>경로</th><th>용도</th></tr>
+  <tr><td><code>/etc/pki/tls/certs/</code></td><td>서버 인증서</td></tr>
+  <tr><td><code>/etc/pki/tls/private/</code></td><td>서버 개인 키(디렉터리 권한 <code>700</code>)</td></tr>
+  <tr><td><code>/etc/pki/ca-trust/source/anchors/</code></td><td>신뢰할 CA 인증서를 넣는 곳. <code>update-ca-trust</code>로 반영</td></tr>
+  <tr><td><code>/etc/pki/tls/openssl.cnf</code></td><td>시스템 기본 OpenSSL 설정</td></tr>
+</table>
+
+<h2 id="validity">5. 유효기간</h2>
+<h3>OpenSSL 옵션과 기본값</h3>
+<table>
+  <tr><th>옵션</th><th>적용 명령</th><th>기본값</th></tr>
+  <tr><td><code>-days N</code></td><td><code>req -x509</code>, <code>x509 -req</code>, <code>ca</code></td><td><b>30일</b>(<code>req</code>, <code>x509</code>). <code>ca</code>는 설정 파일의 <code>default_days</code> 값</td></tr>
+  <tr><td><code>-not_before</code>, <code>-not_after</code></td><td><code>req</code>, <code>x509</code> (OpenSSL <b>3.4 이상</b>)</td><td>시작 = 현재 시각, 만료 = 시작 + <code>-days</code></td></tr>
+  <tr><td><code>-startdate</code>, <code>-enddate</code></td><td><code>ca</code></td><td>설정 파일의 <code>default_startdate</code>, <code>default_enddate</code> 값</td></tr>
+  <tr><td><code>-preserve_dates</code></td><td><code>x509</code> (재서명할 때)</td><td>사용 안 함</td></tr>
+</table>
+<h3>권장 기간</h3>
+<table>
+  <tr><th>대상</th><th>권장</th><th>이유</th></tr>
+  <tr><td>루트 CA</td><td>10~20년 (<code>-days 3650</code> ~ <code>7300</code>)</td><td>바꾸려면 모든 클라이언트에 다시 배포해야 함</td></tr>
+  <tr><td>중간 CA</td><td>5~10년</td><td>루트보다 짧게</td></tr>
+  <tr><td>서버 인증서</td><td><b>825일 이하</b> (보통 1~2년)</td><td>macOS·iOS는 사용자가 설치한 사설 루트로 발급한 TLS 서버 인증서도 825일을 넘으면 거부함</td></tr>
+</table>
+<div class="note"><p>공인 인증서에 적용되는 398일, 200일 제한(CA/B Forum 규정)은 사설 CA에는 적용되지 않습니다. 다만 기간이 짧을수록 키가 유출됐을 때의 피해가 줄어듭니다.</p></div>
+
+<h2 id="rocky">6. Rocky Linux 버전별 차이</h2>
+<table>
+  <tr><th>항목</th><th>Rocky 8</th><th>Rocky 9</th><th>Rocky 10</th></tr>
+  <tr><td>OpenSSL</td><td>1.1.1 계열</td><td>3.0 계열 (9.5부터 3.2)</td><td>3.2 이상</td></tr>
+  <tr><td>시스템 암호화 정책 (DEFAULT)</td><td>RSA 2048비트 이상</td><td>RSA 2048비트 이상, <b>SHA-1 서명 거부</b></td><td>RSA 2048비트 이상, SHA-1 서명 거부</td></tr>
+  <tr><td><code>x509 -ext</code> (특정 확장만 출력)</td><td>없음 → <code>-text</code>로 확인</td><td>있음</td><td>있음</td></tr>
+  <tr><td><code>x509 -copy_extensions</code></td><td>없음 → <code>-extfile</code> 사용</td><td>있음</td><td>있음</td></tr>
+  <tr><td><code>-not_before</code>, <code>-not_after</code></td><td>없음</td><td>없음</td><td>OpenSSL 3.4 이상일 때만</td></tr>
+  <tr><td><code>pkcs12 -export</code> 기본 암호화</td><td>RC2/3DES (구형)</td><td>AES-256 (오래된 Java, Windows에서 못 읽으면 <code>-legacy</code>)</td><td>AES-256</td></tr>
+  <tr><td>CA 신뢰 등록</td><td colspan="3"><code>/etc/pki/ca-trust/source/anchors/</code>에 복사 후 <code>update-ca-trust</code> (세 버전 모두 같음)</td></tr>
+</table>
+<div class="tip"><p>버전 차이를 피하려고, 이 튜토리얼은 세 버전에 모두 있는 옵션만 씁니다. 확장은 <b>설정 파일</b>(<code>-config</code>)과 <b>확장 파일</b>(<code>-extfile</code>)로 넣습니다. 서버의 정확한 버전은 <code>openssl version</code>으로 확인하세요.</p></div>
+
+<!-- ============ 튜토리얼 ============ -->
+<h2 id="t-prep"><span class="step">7</span>환경 확인과 준비</h2>
+<p>예시 값은 다음과 같습니다. 각자 환경에 맞게 바꾸세요.</p>
+<table>
+  <tr><th>항목</th><th>예시 값</th></tr>
+  <tr><td>CA 이름</td><td><code>Example Private Root CA</code></td></tr>
+  <tr><td>서버 호스트 이름</td><td><code>web01.example.internal</code>, <code>www.example.internal</code></td></tr>
+  <tr><td>서버 IP</td><td><code>192.168.10.21</code></td></tr>
+  <tr><td>작업 디렉터리</td><td><code>/root/pki</code></td></tr>
+</table>
+<pre><code># 1) OS와 OpenSSL 버전, 암호화 정책 확인
+cat /etc/rocky-release
+openssl version
+update-crypto-policies --show     # DEFAULT 권장
+
+# 2) openssl이 없으면 설치
+dnf install -y openssl
+
+# 3) 작업 디렉터리 만들기 (CA 키가 들어가는 곳은 root만 접근)
+mkdir -p /root/pki/{ca,server}
+chmod 700 /root/pki/ca
+cd /root/pki</code></pre>
+<div class="warn"><p>루트 CA 개인 키(<code>ca.key</code>)는 이 PKI 전체의 신뢰를 좌우합니다. 실제 운영에서는 웹 서버와 분리된 관리용 서버(가능하면 오프라인)에서 CA 작업을 하고, 서버에는 <b>서버 인증서와 서버 키만</b> 복사하세요.</p></div>
+
+<h2 id="t-ca"><span class="step">8</span>루트 CA 만들기</h2>
+<h3>8-1. CA 설정 파일 작성</h3>
+<pre><code><span class="file">/root/pki/ca.cnf</span>[ req ]
+distinguished_name = dn
+prompt             = no
+x509_extensions    = v3_ca
+
+[ dn ]
+C  = KR
+O  = Example Corp
+CN = Example Private Root CA
+
+[ v3_ca ]
+basicConstraints       = critical, CA:TRUE
+keyUsage               = critical, keyCertSign, cRLSign
+subjectKeyIdentifier   = hash
+authorityKeyIdentifier = keyid:always</code></pre>
+
+<h3>8-2. CA 개인 키 생성 (암호로 보호)</h3>
+<pre><code>openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:4096 \
+  -aes-256-cbc -out ca/ca.key
+chmod 600 ca/ca.key</code></pre>
+<p>실행하면 키를 보호할 암호를 묻습니다. 이후 서버 인증서에 서명할 때마다 이 암호를 입력합니다.</p>
+<div class="note"><p>RSA 대신 EC 키를 쓰려면 <code>-algorithm EC -pkeyopt ec_paramgen_curve:P-256</code>으로 바꾸세요. 키가 짧고 빠르며 세 버전 모두 지원합니다.</p></div>
+
+<h3>8-3. 자체 서명 루트 CA 인증서 생성 (10년)</h3>
+<pre><code>openssl req -x509 -new -config ca.cnf \
+  -key ca/ca.key -sha256 -days 3650 \
+  -out ca/ca.crt</code></pre>
+
+<h3>8-4. 확인</h3>
+<pre><code>openssl x509 -in ca/ca.crt -noout -subject -issuer -dates
+openssl x509 -in ca/ca.crt -noout -text | grep -A1 "Basic Constraints"
+#   X509v3 Basic Constraints: critical
+#       CA:TRUE</code></pre>
+<p>루트 CA는 자기 자신이 서명하므로 <code>subject</code>와 <code>issuer</code>가 같아야 합니다.</p>
+
+<h2 id="t-server"><span class="step">9</span>서버 키와 CSR 만들기</h2>
+<h3>9-1. CSR 설정 파일 작성</h3>
+<pre><code><span class="file">/root/pki/server.cnf</span>[ req ]
+distinguished_name = dn
+prompt             = no
+req_extensions     = v3_req
+
+[ dn ]
+C  = KR
+O  = Example Corp
+CN = web01.example.internal
+
+[ v3_req ]
+subjectAltName = @alt_names
+
+[ alt_names ]
+DNS.1 = web01.example.internal
+DNS.2 = www.example.internal
+IP.1  = 192.168.10.21</code></pre>
+
+<h3>9-2. 서버 개인 키 생성</h3>
+<pre><code>openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:2048 \
+  -out server/server.key
+chmod 600 server/server.key</code></pre>
+<div class="note"><p>서버 키는 암호 없이 만듭니다. 암호가 걸려 있으면 웹 서버가 재시작할 때마다 암호를 물어 자동 기동이 안 됩니다. 대신 파일 권한(<code>600</code>)으로 보호합니다.</p></div>
+
+<h3>9-3. CSR 생성과 확인</h3>
+<pre><code>openssl req -new -config server.cnf \
+  -key server/server.key -out server/server.csr
+
+# CSR 서명이 올바른지, SAN이 들어갔는지 확인
+openssl req -in server/server.csr -noout -verify
+openssl req -in server/server.csr -noout -text | grep -A1 "Subject Alternative Name"</code></pre>
+
+<h2 id="t-sign"><span class="step">10</span>CA로 서버 인증서 서명</h2>
+<h3>10-1. 서버 인증서 확장 파일 작성</h3>
+<p><code>openssl x509 -req</code>는 CSR에 든 확장을 인증서로 옮기지 않습니다. 그래서 인증서에 넣을 확장을 별도 파일로 지정합니다. SAN 값은 9-1과 똑같이 적으세요.</p>
+<pre><code><span class="file">/root/pki/server.ext</span>basicConstraints       = CA:FALSE
+keyUsage               = critical, digitalSignature, keyEncipherment
+extendedKeyUsage       = serverAuth
+subjectAltName         = DNS:web01.example.internal, DNS:www.example.internal, IP:192.168.10.21
+subjectKeyIdentifier   = hash
+authorityKeyIdentifier = keyid,issuer</code></pre>
+
+<h3>10-2. 서명 (825일)</h3>
+<pre><code>openssl x509 -req -in server/server.csr \
+  -CA ca/ca.crt -CAkey ca/ca.key \
+  -CAserial ca/ca.srl -CAcreateserial \
+  -sha256 -days 825 \
+  -extfile server.ext \
+  -out server/server.crt</code></pre>
+<div class="tip"><p>Rocky 9, 10(OpenSSL 3.x)에서는 <code>-extfile</code> 대신 <code>-copy_extensions copyall</code>로 CSR의 확장을 그대로 옮길 수도 있습니다. 다만 CSR 내용을 그대로 믿게 되므로, 직접 만든 CSR이 아니면 <code>-extfile</code> 방식이 안전합니다.</p></div>
+
+<h2 id="t-verify"><span class="step">11</span>결과 검증</h2>
+<pre><code># 1) CA로 체인 검증  → "server/server.crt: OK"
+openssl verify -CAfile ca/ca.crt server/server.crt
+
+# 2) 주체, 발급자, 유효기간
+openssl x509 -in server/server.crt -noout -subject -issuer -dates
+
+# 3) SAN 확인
+openssl x509 -in server/server.crt -noout -text | grep -A1 "Subject Alternative Name"   # 8, 9, 10 공통
+openssl x509 -in server/server.crt -noout -ext subjectAltName                           # 9, 10 전용
+
+# 4) 개인 키와 인증서가 짝이 맞는지 (출력이 없고 "match"가 나오면 정상)
+diff &lt;(openssl x509 -in server/server.crt -noout -pubkey) \
+     &lt;(openssl pkey -in server/server.key -pubout) &amp;&amp; echo match</code></pre>
+
+<h2 id="t-install"><span class="step">12</span>웹 서버에 적용</h2>
+<h3>12-1. 파일 배치와 SELinux 컨텍스트</h3>
+<pre><code>install -m 644 server/server.crt /etc/pki/tls/certs/web01.crt
+install -m 600 server/server.key /etc/pki/tls/private/web01.key
+
+# SELinux 라벨을 기본값(cert_t)으로 맞춤. 다른 경로에서 mv 한 파일은 라벨이 틀어지기 쉬움
+restorecon -Rv /etc/pki/tls</code></pre>
+<div class="warn"><p>Rocky Linux는 SELinux가 기본으로 켜져 있습니다(enforcing). 홈 디렉터리에서 <code>mv</code>로 옮기면 원래 라벨이 남아 웹 서버가 키를 읽지 못합니다. <code>cp</code>나 <code>install</code>로 복사하고 <code>restorecon</code>을 실행하세요.</p></div>
+
+<h3>12-2. Apache (httpd + mod_ssl)</h3>
+<pre><code>dnf install -y httpd mod_ssl</code></pre>
+<pre><code><span class="file">/etc/httpd/conf.d/ssl.conf (해당 줄 수정)</span>SSLCertificateFile    /etc/pki/tls/certs/web01.crt
+SSLCertificateKeyFile /etc/pki/tls/private/web01.key
+# 중간 CA를 쓰는 경우: 서버 인증서 + 중간 CA를 이어 붙인 fullchain 파일을 SSLCertificateFile에 지정</code></pre>
+<pre><code>apachectl configtest &amp;&amp; systemctl enable --now httpd &amp;&amp; systemctl restart httpd</code></pre>
+
+<h3>12-3. Nginx</h3>
+<pre><code><span class="file">/etc/nginx/conf.d/web01.conf</span>server {
+    listen 443 ssl;
+    server_name web01.example.internal www.example.internal;
+
+    ssl_certificate     /etc/pki/tls/certs/web01.crt;
+    ssl_certificate_key /etc/pki/tls/private/web01.key;
+    # ssl_protocols, ssl_ciphers는 지정하지 않으면 시스템 암호화 정책(PROFILE=SYSTEM)을 따름
+}</code></pre>
+<pre><code>nginx -t &amp;&amp; systemctl enable --now nginx &amp;&amp; systemctl reload nginx</code></pre>
+
+<h3>12-4. 방화벽 열기</h3>
+<pre><code>firewall-cmd --permanent --add-service=https
+firewall-cmd --reload</code></pre>
+
+<h3>12-5. PKCS#12가 필요할 때 (Tomcat, Windows 등)</h3>
+<pre><code>openssl pkcs12 -export -in server/server.crt -inkey server/server.key \
+  -certfile ca/ca.crt -name web01 -out server/server.p12
+# 오래된 Java나 Windows에서 못 읽으면 (Rocky 9, 10): 끝에 -legacy 추가</code></pre>
+
+<h2 id="t-trust"><span class="step">13</span>클라이언트에 CA 신뢰 등록</h2>
+<p>서버 인증서가 아니라 <b>CA 인증서(<code>ca.crt</code>)</b>를 클라이언트에 등록합니다. 한 번 등록하면 이 CA로 발급한 모든 서버 인증서를 신뢰합니다.</p>
+<h3>13-1. Rocky Linux 8, 9, 10 클라이언트</h3>
+<pre><code>cp ca.crt /etc/pki/ca-trust/source/anchors/example-root-ca.crt
+update-ca-trust
+
+# 등록 확인
+trust list | grep -A2 "Example Private Root CA"
+
+# 접속 테스트 (-k 없이 성공해야 함)
+curl -v https://web01.example.internal/
+openssl s_client -connect web01.example.internal:443 \
+  -servername web01.example.internal &lt;/dev/null | grep "Verify return code"
+#   Verify return code: 0 (ok)</code></pre>
+<p>등록을 취소하려면 <code>anchors/</code>에서 파일을 지우고 <code>update-ca-trust</code>를 다시 실행합니다.</p>
+<div class="note"><p>Java는 OS 신뢰 저장소를 따로 쓸 수 있습니다. Rocky의 OpenJDK 패키지는 기본적으로 <code>/etc/pki/ca-trust</code>에서 만들어진 저장소를 쓰므로 <code>update-ca-trust</code>만으로 반영되지만, 별도로 설치한 JDK는 <code>keytool -importcert</code>로 등록해야 합니다.</p></div>
+
+<h3>13-2. 다른 OS</h3>
+<table>
+  <tr><th>OS</th><th>방법</th></tr>
+  <tr><td>Windows</td><td><code>certutil -addstore -f Root ca.crt</code> (관리자 권한) 또는 <code>certlm.msc</code> → 신뢰할 수 있는 루트 인증 기관</td></tr>
+  <tr><td>macOS</td><td><code>sudo security add-trusted-cert -d -r trustRoot -k /Library/Keychains/System.keychain ca.crt</code></td></tr>
+  <tr><td>Ubuntu, Debian</td><td><code>/usr/local/share/ca-certificates/</code>에 <code>.crt</code>로 복사 후 <code>update-ca-certificates</code></td></tr>
+  <tr><td>Firefox</td><td>자체 저장소를 씀. 설정 → 인증서 보기 → 가져오기(또는 정책 <code>ImportEnterpriseRoots</code>)</td></tr>
+</table>
+
+<h2 id="t-renew"><span class="step">14</span>만료 점검과 갱신</h2>
+<pre><code># 30일 안에 만료되면 종료 코드 1
+openssl x509 -in /etc/pki/tls/certs/web01.crt -noout -checkend $((30*86400)) \
+  &amp;&amp; echo "OK" || echo "30일 안에 만료됨"
+
+# 원격 서버의 만료일 확인
+echo | openssl s_client -connect web01.example.internal:443 \
+  -servername web01.example.internal 2&gt;/dev/null | openssl x509 -noout -enddate</code></pre>
+<p><b>갱신 절차</b>: 같은 CSR(또는 새 키로 만든 새 CSR)을 10단계 명령으로 다시 서명 → 12-1처럼 파일 교체 → 웹 서버 reload. CA가 같으므로 클라이언트 쪽 작업은 필요 없습니다.</p>
+<div class="tip"><p><code>-checkend</code> 명령을 cron이나 systemd timer에 걸어 두면 만료 전에 알림을 받을 수 있습니다.</p></div>
+
+<!-- ============ 부록 ============ -->
+<!-- ============ 다중 호스트 구성 ============ -->
+<h2 id="m-overview">15. 다중 호스트 구성 개요</h2>
+<p>여기부터는 호스트 5대에서 nginx·Tomcat, Kafka 클러스터, Docker 원격 API(tlsverify)를 함께 운영하는 경우입니다. 인증서 1장을 공유하지 않고 <b>호스트마다 인증서를 따로</b> 둡니다. 대신 스크립트 한 번으로 전부 만듭니다.</p>
+<table>
+  <tr><th>호스트</th><th>IP (예시)</th><th>서비스</th><th>발급되는 인증서</th></tr>
+  <tr><td>host1</td><td>192.168.10.21</td><td>nginx, Tomcat, Docker</td><td>서비스(serverAuth), Docker 서버</td></tr>
+  <tr><td>host2</td><td>192.168.10.22</td><td>Docker</td><td>Docker 서버</td></tr>
+  <tr><td>host3~5</td><td>192.168.10.23~25</td><td>Kafka 브로커(KRaft), Docker</td><td>서비스(serverAuth + clientAuth), Docker 서버</td></tr>
+  <tr><td>앱(app1)</td><td>-</td><td>Kafka 클라이언트</td><td>Kafka 클라이언트(clientAuth)</td></tr>
+  <tr><td>관리자(admin)</td><td>-</td><td>docker CLI 원격 접속</td><td>Docker 클라이언트(clientAuth)</td></tr>
+</table>
+<div class="diagram">[서비스 CA]  Example Corp Service Root CA   ← 모든 호스트·클라이언트가 신뢰
+ ├─ host1.crt   SAN: host1, 192.168.10.21, app.example.internal  (serverAuth)
+ ├─ host3~5.crt SAN: hostN, 192.168.10.2N   (serverAuth, clientAuth)  → Kafka 브로커 간 mTLS
+ └─ app1.crt    (clientAuth)                                        → Kafka 클라이언트
+
+[Docker CA]  Example Corp Docker Root CA     ← dockerd만 신뢰. 키는 관리 서버에만 보관
+ ├─ host1~5/docker/server.crt  (serverAuth)  → 각 dockerd
+ └─ admin/cert.pem             (clientAuth)  → 관리자 ~/.docker/</div>
+<div class="warn"><p><b>Docker CA를 따로 두는 이유</b><br>
+<code>--tlsverify</code>로 켠 dockerd는 지정한 CA가 서명했고 <code>clientAuth</code>가 있는 인증서라면 누구에게나 API를 엽니다. Docker API 권한은 사실상 그 호스트의 root 권한입니다. 서비스 CA를 같이 쓰면, Kafka 브로커나 앱이 가진 키로도 5대의 Docker를 조작할 수 있게 됩니다.</p></div>
+
+<h2 id="m-script">16. 일괄 생성 스크립트</h2>
+<p>CA 관리 서버(가능하면 서비스 호스트와 분리된 서버)에서 실행합니다. 맨 위 <b>설정</b> 부분만 환경에 맞게 고치면 됩니다.</p>
+<ul>
+  <li>Kafka truststore를 만들려면 Java의 <code>keytool</code>이 필요합니다. 없으면 <code>dnf install -y java-17-openjdk-headless</code>로 설치하세요. Rocky 10은 <code>java-21-openjdk-headless</code>입니다.</li>
+  <li>이전 단계(8번)에서 만든 CA를 서비스 CA로 그대로 쓰려면 <code>SVC_CA_DIR=/root/pki/ca</code>를 주고 실행합니다.</li>
+  <li>다시 실행해도 이미 있는 CA와 인증서는 그대로 둡니다. 새로 추가한 호스트나 지운 인증서만 발급합니다.</li>
+</ul>
+<pre><code><span class="file">/root/pki/multi/gen-certs.sh</span>#!/usr/bin/env bash
+# gen-certs.sh : 서비스 CA + Docker CA + 호스트별 인증서 일괄 생성
+#   Rocky Linux 8 / 9 / 10 (OpenSSL 1.1.1 ~ 3.x) 공통
+#   다시 실행하면 이미 있는 CA와 인증서는 그대로 두고, 새로 추가한 항목만 발급합니다.
+#   FORCE=1 ./gen-certs.sh  → 기존 키는 유지하고 인증서만 전부 다시 발급(갱신)
+set -euo pipefail
+umask 077
+
+# ========================= 설정 =========================
+DOMAIN="example.internal"
+ORG="Example Corp"
+
+# 형식: "호스트이름|IP|역할|추가 SAN"
+#   역할  : web(nginx·Tomcat), kafka(브로커) — 쉼표로 여러 개, 없으면 비워 둠
+#   추가 SAN: 서비스용 별칭 등. 예) DNS:app.example.internal
+HOSTS=(
+  "host1|192.168.10.21|web|DNS:app.example.internal"
+  "host2|192.168.10.22||"
+  "host3|192.168.10.23|kafka|"
+  "host4|192.168.10.24|kafka|"
+  "host5|192.168.10.25|kafka|"
+)
+KAFKA_CLIENTS=("app1")     # Kafka에 접속하는 애플리케이션(클라이언트 인증서)
+DOCKER_ADMINS=("admin")    # Docker 원격 API를 쓸 관리자(클라이언트 인증서)
+
+SVC_CA_DIR="${SVC_CA_DIR:-./service-ca}"   # 기존 CA를 쓰려면 SVC_CA_DIR=/root/pki/ca
+DOCKER_CA_DIR="${DOCKER_CA_DIR:-./docker-ca}"
+OUT="${OUT:-./out}"
+CA_DAYS=3650
+CERT_DAYS=825
+FORCE="${FORCE:-0}"
+P12_OPTS="${P12_OPTS:-}"   # 오래된 Java(8u301 미만)용: P12_OPTS=-legacy (OpenSSL 3.x에서만)
+# ========================================================
+
+ask() {  # 환경변수가 없으면 화면에 표시하지 않고 입력받음
+  local var=$1 prompt=$2
+  if [[ -z "${!var:-}" ]]; then read -rsp "$prompt: " "$var"; echo; fi
+  export "${var?}"
+}
+
+mkca() {  # mkca &lt;디렉터리&gt; &lt;CN&gt; &lt;암호 변수 이름&gt;
+  local dir=$1 cn=$2 passvar=$3
+  if [[ -f $dir/ca.crt ]]; then echo "  [유지] $dir/ca.crt"; return 0; fi
+  mkdir -p "$dir"
+  cat &gt; "$dir/ca.cnf" &lt;&lt;EOF
+[ req ]
+distinguished_name = dn
+prompt             = no
+x509_extensions    = v3_ca
+[ dn ]
+O  = $ORG
+CN = $cn
+[ v3_ca ]
+basicConstraints       = critical, CA:TRUE
+keyUsage               = critical, keyCertSign, cRLSign
+subjectKeyIdentifier   = hash
+authorityKeyIdentifier = keyid:always
+EOF
+  openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:4096 -aes-256-cbc \
+    -pass "env:$passvar" -out "$dir/ca.key" 2&gt;/dev/null
+  openssl req -x509 -new -config "$dir/ca.cnf" -key "$dir/ca.key" -passin "env:$passvar" \
+    -sha256 -days "$CA_DAYS" -out "$dir/ca.crt"
+  echo "  [생성] $dir/ca.crt"
+}
+
+issue() {  # issue &lt;CA 디렉터리&gt; &lt;CA 암호 변수&gt; &lt;출력 경로(확장자 제외)&gt; &lt;CN&gt; &lt;EKU&gt; &lt;SAN 또는 ""&gt;
+  local ca=$1 passvar=$2 prefix=$3 cn=$4 eku=$5 san=$6
+  if [[ -f $prefix.crt &amp;&amp; $FORCE != 1 ]]; then echo "  [유지] $prefix.crt"; return 0; fi
+  mkdir -p "$(dirname "$prefix")"
+  [[ -f $prefix.key ]] || openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:2048 \
+    -out "$prefix.key" 2&gt;/dev/null
+  openssl req -new -key "$prefix.key" -subj "/O=$ORG/CN=$cn" -out "$prefix.csr"
+  {
+    echo "basicConstraints       = CA:FALSE"
+    echo "keyUsage               = critical, digitalSignature, keyEncipherment"
+    echo "extendedKeyUsage       = $eku"
+    if [[ -n $san ]]; then echo "subjectAltName         = $san"; fi
+    echo "subjectKeyIdentifier   = hash"
+    echo "authorityKeyIdentifier = keyid,issuer"
+  } &gt; "$prefix.ext"
+  openssl x509 -req -in "$prefix.csr" -CA "$ca/ca.crt" -CAkey "$ca/ca.key" -passin "env:$passvar" \
+    -CAserial "$ca/ca.srl" -CAcreateserial -sha256 -days "$CERT_DAYS" \
+    -extfile "$prefix.ext" -out "$prefix.crt" 2&gt;/dev/null
+  openssl verify -CAfile "$ca/ca.crt" "$prefix.crt" &gt;/dev/null
+  echo "  [발급] $prefix.crt  ($eku)"
+}
+
+p12() {  # p12 &lt;출력 경로(확장자 제외)&gt; &lt;별칭&gt; &lt;CA 디렉터리&gt;  → Java(Kafka, Tomcat)용 keystore
+  # shellcheck disable=SC2086
+  openssl pkcs12 -export $P12_OPTS -in "$1.crt" -inkey "$1.key" -certfile "$3/ca.crt" \
+    -name "$2" -passout env:STORE_PASS -out "$1.p12"
+}
+
+has_role() { [[ ",$1," == *",$2,"* ]]; }
+
+echo "== 암호 입력 (환경변수 SVC_CA_PASS, DOCKER_CA_PASS, STORE_PASS로도 지정 가능) =="
+ask SVC_CA_PASS    "서비스 CA 키 암호"
+ask DOCKER_CA_PASS "Docker CA 키 암호 (서비스 CA와 다르게)"
+ask STORE_PASS     "PKCS#12 keystore/truststore 암호"
+
+echo "== [1/4] CA =="
+mkca "$SVC_CA_DIR"    "$ORG Service Root CA" SVC_CA_PASS
+mkca "$DOCKER_CA_DIR" "$ORG Docker Root CA"  DOCKER_CA_PASS
+
+echo "== [2/4] 호스트별 인증서 =="
+kafka_dirs=()
+for entry in "${HOSTS[@]}"; do
+  IFS='|' read -r name ip roles extra &lt;&lt;&lt; "$entry"
+  fqdn="$name.$DOMAIN"; d="$OUT/$name"
+  mkdir -p "$d/docker"
+  echo "-- $fqdn ($ip) 역할: ${roles:-없음}"
+  cp "$SVC_CA_DIR/ca.crt" "$d/service-ca.crt"     # 모든 호스트의 OS 신뢰 저장소에 등록할 CA
+
+  if has_role "$roles" web || has_role "$roles" kafka; then
+    eku="serverAuth"
+    if has_role "$roles" kafka; then eku="serverAuth, clientAuth"; kafka_dirs+=("$d"); fi
+    san="DNS:$fqdn, IP:$ip"
+    if [[ -n $extra ]]; then san="$san, $extra"; fi
+    issue "$SVC_CA_DIR" SVC_CA_PASS "$d/$name" "$fqdn" "$eku" "$san"
+    p12 "$d/$name" "$name" "$SVC_CA_DIR"
+  fi
+
+  # Docker 데몬용 (Docker CA로 서명, serverAuth 전용)
+  issue "$DOCKER_CA_DIR" DOCKER_CA_PASS "$d/docker/server" "$fqdn" "serverAuth" \
+        "DNS:$fqdn, IP:$ip, DNS:localhost, IP:127.0.0.1"
+  cp "$DOCKER_CA_DIR/ca.crt" "$d/docker/ca.pem"
+done
+
+echo "== [3/4] 클라이언트 인증서 =="
+for c in "${KAFKA_CLIENTS[@]}"; do
+  issue "$SVC_CA_DIR" SVC_CA_PASS "$OUT/kafka-clients/$c/$c" "$c" "clientAuth" ""
+  p12 "$OUT/kafka-clients/$c/$c" "$c" "$SVC_CA_DIR"
+  kafka_dirs+=("$OUT/kafka-clients/$c")
+done
+for a in "${DOCKER_ADMINS[@]}"; do
+  dd="$OUT/docker-admins/$a"
+  issue "$DOCKER_CA_DIR" DOCKER_CA_PASS "$dd/client" "$a" "clientAuth" ""
+  cp "$dd/client.crt" "$dd/cert.pem"; cp "$dd/client.key" "$dd/key.pem"
+  cp "$DOCKER_CA_DIR/ca.crt" "$dd/ca.pem"
+done
+
+echo "== [4/4] Kafka truststore =="
+if command -v keytool &gt;/dev/null 2&gt;&amp;1; then
+  ts="$OUT/kafka-truststore.p12"
+  rm -f "$ts"
+  keytool -importcert -noprompt -storetype PKCS12 -alias service-ca \
+    -file "$SVC_CA_DIR/ca.crt" -keystore "$ts" -storepass "$STORE_PASS" &gt;/dev/null 2&gt;&amp;1
+  for k in "${kafka_dirs[@]}"; do cp "$ts" "$k/"; done
+  echo "  [생성] $ts → Kafka 호스트와 클라이언트 디렉터리에 복사"
+else
+  echo "  [건너뜀] keytool이 없습니다. Java가 설치된 곳에서 다시 실행하세요."
+fi
+
+echo
+echo "완료. 배포할 파일:"
+find "$OUT" -type f \( -name '*.crt' -o -name '*.key' -o -name '*.p12' -o -name '*.pem' \) | sort</code></pre>
+<pre><code>cd /root/pki/multi
+chmod 700 gen-certs.sh
+./gen-certs.sh          # 암호 3개를 묻습니다: 서비스 CA, Docker CA, keystore</code></pre>
+<p>결과는 <code>out/</code> 아래에 <b>호스트별 디렉터리</b>로 모입니다. 디렉터리 하나를 통째로 해당 호스트에 복사하면 됩니다.</p>
+<pre><code>out/
+├── host1/  host1.crt  host1.key  host1.p12  service-ca.crt  docker/{ca.pem, server.crt, server.key}
+├── host2/  service-ca.crt  docker/{...}
+├── host3/  host3.crt  host3.key  host3.p12  kafka-truststore.p12  service-ca.crt  docker/{...}
+├── host4/  (host3과 같은 구성)
+├── host5/  (host3과 같은 구성)
+├── kafka-clients/app1/  app1.crt  app1.key  app1.p12  kafka-truststore.p12
+└── docker-admins/admin/ ca.pem  cert.pem  key.pem</code></pre>
+<div class="note"><p><code>service-ca/ca.key</code>와 <code>docker-ca/ca.key</code>는 어디에도 복사하지 않습니다. <code>out/</code>에는 CA 키가 들어가지 않습니다.</p></div>
+
+<h2 id="m-deploy">17. 배포와 공통 설정 (모든 호스트)</h2>
+<pre><code># CA 관리 서버에서: 호스트별 디렉터리 복사
+for h in host1 host2 host3 host4 host5; do
+  scp -r out/$h root@$h.example.internal:/root/certs
+done</code></pre>
+<pre><code># 각 호스트에서: 서비스 CA를 OS 신뢰 저장소에 등록 (curl, Java, 패키지 도구 등이 신뢰하게 됨)
+install -m 644 /root/certs/service-ca.crt /etc/pki/ca-trust/source/anchors/example-service-ca.crt
+update-ca-trust</code></pre>
+<div class="tip"><p>Docker CA는 OS 신뢰 저장소에 등록하지 않습니다. dockerd와 관리자의 docker CLI만 알면 됩니다.</p></div>
+
+<h2 id="m-web">18. host1: nginx + Tomcat</h2>
+<p>권장 방식은 <b>nginx가 443에서 TLS를 처리하고, Tomcat은 로컬 8080에서 HTTP로만</b> 받는 구성입니다. 이 경우 인증서는 nginx 한 곳에만 둡니다. Tomcat이 직접 TLS를 처리해야 한다면 18-3을 참고하세요.</p>
+<h3>18-1. 인증서 배치</h3>
+<pre><code>install -m 644 /root/certs/host1.crt /etc/pki/tls/certs/host1.crt
+install -m 600 /root/certs/host1.key /etc/pki/tls/private/host1.key
+restorecon -Rv /etc/pki/tls</code></pre>
+<h3>18-2. nginx (TLS 처리, Tomcat으로 프록시)</h3>
+<pre><code><span class="file">/etc/nginx/conf.d/host1.conf</span>server {
+    listen 443 ssl;
+    server_name host1.example.internal app.example.internal;
+
+    ssl_certificate     /etc/pki/tls/certs/host1.crt;
+    ssl_certificate_key /etc/pki/tls/private/host1.key;
+
+    location / {
+        proxy_pass http://127.0.0.1:8080;
+        proxy_set_header Host              $host;
+        proxy_set_header X-Forwarded-For   $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto https;
+    }
+}</code></pre>
+<pre><code><span class="file">Tomcat conf/server.xml (외부에서 직접 접근하지 못하게 로컬에만 바인딩)</span>&lt;Connector port="8080" address="127.0.0.1" protocol="HTTP/1.1"
+           connectionTimeout="20000" /&gt;
+&lt;!-- &lt;Host&gt; 안에: 프록시가 보낸 원래 클라이언트 IP와 https 여부를 반영 --&gt;
+&lt;Valve className="org.apache.catalina.valves.RemoteIpValve"
+       remoteIpHeader="X-Forwarded-For" protocolHeader="X-Forwarded-Proto" /&gt;</code></pre>
+<pre><code>nginx -t &amp;&amp; systemctl reload nginx
+# nginx가 502를 내고 audit.log에 avc denied가 있으면 (SELinux가 프록시 연결을 막음)
+setsebool -P httpd_can_network_connect 1
+firewall-cmd --permanent --add-service=https &amp;&amp; firewall-cmd --reload</code></pre>
+
+<h3>18-3. (선택) Tomcat이 직접 TLS를 처리하는 경우 (8443)</h3>
+<pre><code>install -d -o tomcat -g tomcat -m 700 /opt/tomcat/conf/certs
+install -o tomcat -g tomcat -m 600 /root/certs/host1.p12 /opt/tomcat/conf/certs/host1.p12</code></pre>
+<pre><code><span class="file">/opt/tomcat/conf/server.xml (Tomcat 9, 10, 11)</span>&lt;Connector port="8443" protocol="org.apache.coyote.http11.Http11NioProtocol"
+           maxThreads="150" SSLEnabled="true"&gt;
+  &lt;SSLHostConfig&gt;
+    &lt;Certificate certificateKeystoreFile="conf/certs/host1.p12"
+                 certificateKeystoreType="PKCS12"
+                 certificateKeystorePassword="(STORE_PASS 값)"
+                 type="RSA" /&gt;
+  &lt;/SSLHostConfig&gt;
+&lt;/Connector&gt;</code></pre>
+<p>PEM을 그대로 쓰려면 <code>&lt;Certificate certificateFile="conf/certs/host1.crt" certificateKeyFile="conf/certs/host1.key" type="RSA" /&gt;</code>로 바꿉니다. <code>server.xml</code>에 암호가 들어가므로 권한을 <code>600</code>으로 두세요.</p>
+
+<h2 id="m-kafka">19. host3~5: Kafka 클러스터 (mTLS)</h2>
+<p>Kafka 4.x 기준 KRaft 구성(브로커와 컨트롤러 겸용)입니다. 브로커끼리, 그리고 컨트롤러끼리도 TLS로 서로를 인증합니다. 그래서 브로커 인증서에 <code>serverAuth</code>와 <code>clientAuth</code>가 둘 다 필요합니다.</p>
+<h3>19-1. 파일 배치 (host3 예시, host4·5는 이름만 바꿈)</h3>
+<pre><code>install -d -o kafka -g kafka -m 700 /etc/kafka/ssl
+install -o kafka -g kafka -m 600 /root/certs/host3.p12            /etc/kafka/ssl/
+install -o kafka -g kafka -m 600 /root/certs/kafka-truststore.p12 /etc/kafka/ssl/</code></pre>
+<h3>19-2. server.properties</h3>
+<pre><code><span class="file">config/server.properties (host3)</span>process.roles=broker,controller
+node.id=3
+controller.quorum.bootstrap.servers=host3.example.internal:9094,host4.example.internal:9094,host5.example.internal:9094
+
+listeners=SSL://:9093,CONTROLLER://:9094
+advertised.listeners=SSL://host3.example.internal:9093
+listener.security.protocol.map=SSL:SSL,CONTROLLER:SSL
+inter.broker.listener.name=SSL
+controller.listener.names=CONTROLLER
+
+ssl.keystore.type=PKCS12
+ssl.keystore.location=/etc/kafka/ssl/host3.p12
+ssl.keystore.password=(STORE_PASS 값)
+ssl.key.password=(STORE_PASS 값)
+ssl.truststore.type=PKCS12
+ssl.truststore.location=/etc/kafka/ssl/kafka-truststore.p12
+ssl.truststore.password=(STORE_PASS 값)
+
+ssl.client.auth=required                     # 클라이언트 인증서 필수 (mTLS)
+ssl.endpoint.identification.algorithm=https  # 상대 호스트 이름을 SAN과 대조 (기본값, 끄지 말 것)</code></pre>
+<ul>
+  <li><code>advertised.listeners</code>의 이름은 반드시 인증서 SAN에 있어야 합니다. IP로 광고한다면 SAN에 그 IP가 있어야 합니다.</li>
+  <li>Kafka 3.9 미만은 <code>controller.quorum.bootstrap.servers</code> 대신 <code>controller.quorum.voters=3@host3.example.internal:9094,4@...,5@...</code>를 씁니다.</li>
+  <li>ACL을 쓴다면 인증서 Subject가 사용자 이름이 됩니다. 브로커는 슈퍼 유저로 지정합니다.<br>
+  예: <code>super.users=User:CN=host3.example.internal,O=Example Corp;User:CN=host4...;User:CN=host5...</code></li>
+</ul>
+<pre><code>chmod 600 config/server.properties      # 암호가 들어 있음
+firewall-cmd --permanent --add-port=9093/tcp --add-port=9094/tcp &amp;&amp; firewall-cmd --reload</code></pre>
+
+<h3>19-3. 클라이언트 설정과 확인</h3>
+<pre><code><span class="file">client-ssl.properties (app1)</span>security.protocol=SSL
+ssl.keystore.type=PKCS12
+ssl.keystore.location=/path/to/app1.p12
+ssl.keystore.password=(STORE_PASS 값)
+ssl.truststore.type=PKCS12
+ssl.truststore.location=/path/to/kafka-truststore.p12
+ssl.truststore.password=(STORE_PASS 값)</code></pre>
+<pre><code># 브로커 접속 확인
+bin/kafka-broker-api-versions.sh --bootstrap-server host3.example.internal:9093 \
+  --command-config client-ssl.properties
+
+# OpenSSL로 TLS 핸드셰이크만 확인
+openssl s_client -connect host3.example.internal:9093 -servername host3.example.internal \
+  -CAfile service-ca.crt -cert app1.crt -key app1.key &lt;/dev/null | grep "Verify return code"</code></pre>
+
+<h2 id="m-docker">20. host1~5: Docker tlsverify</h2>
+<h3>20-1. 데몬 설정 (각 호스트)</h3>
+<pre><code>install -d -m 700 /etc/docker/certs
+install -m 644 /root/certs/docker/ca.pem     /etc/docker/certs/ca.pem
+install -m 644 /root/certs/docker/server.crt /etc/docker/certs/server-cert.pem
+install -m 600 /root/certs/docker/server.key /etc/docker/certs/server-key.pem</code></pre>
+<pre><code><span class="file">/etc/docker/daemon.json</span>{
+  "tlsverify": true,
+  "tlscacert": "/etc/docker/certs/ca.pem",
+  "tlscert": "/etc/docker/certs/server-cert.pem",
+  "tlskey": "/etc/docker/certs/server-key.pem",
+  "hosts": ["unix:///var/run/docker.sock", "tcp://0.0.0.0:2376"]
+}</code></pre>
+<p>Docker 기본 systemd 유닛은 <code>-H fd://</code>를 넘깁니다. 그래서 <code>daemon.json</code>에 <code>hosts</code>를 쓰면 충돌해 dockerd가 시작되지 않습니다. 유닛의 <code>-H</code>를 지워 줍니다.</p>
+<pre><code>mkdir -p /etc/systemd/system/docker.service.d
+cat &gt; /etc/systemd/system/docker.service.d/override.conf &lt;&lt;'EOF'
+[Service]
+ExecStart=
+ExecStart=/usr/bin/dockerd --containerd=/run/containerd/containerd.sock
+EOF
+systemctl daemon-reload &amp;&amp; systemctl restart docker
+
+# 2376 포트는 관리 서버(예: 192.168.10.100)에서만 접근 허용
+firewall-cmd --permanent --add-rich-rule='rule family="ipv4" source address="192.168.10.100/32" port port="2376" protocol="tcp" accept'
+firewall-cmd --reload</code></pre>
+<h3>20-2. 관리자 클라이언트</h3>
+<pre><code>mkdir -p ~/.docker &amp;&amp; chmod 700 ~/.docker
+install -m 644 out/docker-admins/admin/ca.pem   ~/.docker/ca.pem
+install -m 644 out/docker-admins/admin/cert.pem ~/.docker/cert.pem
+install -m 600 out/docker-admins/admin/key.pem  ~/.docker/key.pem
+
+# 방법 1: 환경변수
+DOCKER_HOST=tcp://host3.example.internal:2376 DOCKER_TLS_VERIFY=1 docker info
+
+# 방법 2: 호스트별 context 등록
+for h in host1 host2 host3 host4 host5; do
+  docker context create $h --docker \
+    "host=tcp://$h.example.internal:2376,ca=$HOME/.docker/ca.pem,cert=$HOME/.docker/cert.pem,key=$HOME/.docker/key.pem"
+done
+docker --context host3 ps</code></pre>
+<h3>20-3. CA 분리 확인 (거부되어야 정상)</h3>
+<pre><code># 관리자 인증서: 성공
+curl --cacert ~/.docker/ca.pem --cert ~/.docker/cert.pem --key ~/.docker/key.pem \
+  https://host3.example.internal:2376/version
+
+# Kafka 클라이언트 인증서(서비스 CA로 발급): TLS 단계에서 거부되어야 함
+curl --cacert ~/.docker/ca.pem --cert app1.crt --key app1.key \
+  https://host3.example.internal:2376/version
+#   → curl: (56) ... alert bad certificate / unknown ca</code></pre>
+
+<h2 id="m-renew">21. 갱신, IP 변경, 호스트 추가</h2>
+<p>호스트마다 인증서를 따로 쓰므로, 무언가 바뀌어도 <b>그 호스트 인증서만</b> 다시 발급하면 됩니다. CA가 그대로라 다른 호스트와 클라이언트는 아무것도 하지 않아도 됩니다.</p>
+<table>
+  <tr><th>상황</th><th>다시 발급할 것</th><th>다른 호스트·클라이언트</th></tr>
+  <tr><td><b>호스트 추가</b></td><td>새 호스트 인증서만 (<code>HOSTS</code>에 한 줄 추가 후 실행)</td><td>변경 없음</td></tr>
+  <tr><td><b>IP 변경</b> (SAN에 IP를 넣은 경우)</td><td>그 호스트의 서비스 인증서와 Docker 서버 인증서</td><td>변경 없음</td></tr>
+  <tr><td><b>IP 변경</b> (IP로 접속하지 않고 SAN에 이름만 넣은 경우)</td><td>없음. DNS나 <code>/etc/hosts</code>만 고침</td><td>변경 없음</td></tr>
+  <tr><td><b>호스트 이름이나 별칭 변경</b></td><td>그 호스트의 인증서</td><td>변경 없음. 단, Kafka는 <code>advertised.listeners</code>와 <code>controller.quorum.*</code> 설정 수정</td></tr>
+  <tr><td><b>만료 전 갱신</b></td><td>전체 (<code>FORCE=1</code>)</td><td>변경 없음</td></tr>
+  <tr><td><b>개인 키 유출</b></td><td>그 호스트의 키와 인증서 (키 파일까지 지우고 다시 발급)</td><td>아래 주의 참고</td></tr>
+  <tr><td>참고: 인증서 1장 공유 방식</td><td>무엇이 바뀌든 <b>1장을 다시 발급해 5대 전체에 재배포</b></td><td>-</td></tr>
+</table>
+<pre><code># 호스트 추가: HOSTS에 "host6|192.168.10.26|kafka|" 추가 후
+./gen-certs.sh                  # 기존 인증서는 [유지], host6만 [발급]
+
+# 특정 호스트만 다시 발급 (예: host3의 IP 변경 → HOSTS의 IP 수정 후)
+rm out/host3/host3.crt out/host3/docker/server.crt
+./gen-certs.sh                  # 키는 그대로 두고 인증서만 새로 발급
+
+# 전체 갱신 (키 유지)
+FORCE=1 ./gen-certs.sh
+
+# 키까지 교체 (유출 의심 시): .key와 .crt를 모두 지우고 실행
+rm out/host3/host3.{key,crt}
+./gen-certs.sh
+
+# 만료 임박 인증서 찾기 (60일 이내)
+for c in $(find out -name '*.crt'); do
+  openssl x509 -in "$c" -noout -checkend $((60*86400)) &gt;/dev/null || echo "만료 임박: $c"
+done</code></pre>
+<div class="note"><p>다시 발급한 뒤에는 17~20단계처럼 그 호스트에 파일을 복사하고 서비스를 다시 읽게 합니다. nginx는 <code>reload</code>, Tomcat·Kafka·Docker는 <code>restart</code>합니다. Kafka는 한 대씩 롤링 재시작하면 클러스터가 멈추지 않습니다.</p></div>
+<div class="warn"><p><b>폐기(CRL)에 대해</b><br>
+이 스크립트는 <code>openssl x509</code> 방식이라 폐기 목록(CRL)을 관리하지 않습니다. 키가 유출되면 키를 바꿔 다시 발급해도, 유출된 옛 인증서는 만료일까지 유효합니다.</p>
+<p>서비스 인증서라면 대개 감수할 만합니다. 하지만 <b>Docker 관리자 키</b>가 유출되면 Docker CA를 새로 만들고 5대 전부에 재배포하는 것이 안전합니다. Docker CA는 관리자가 적으니 이 작업도 크게 어렵지 않습니다.</p></div>
+
+<!-- ============ 부록 ============ -->
+<h2 id="trouble">22. 문제 해결</h2>
+<table>
+  <tr><th>증상</th><th>원인</th><th>해결</th></tr>
+  <tr><td><code>ERR_CERT_COMMON_NAME_INVALID</code>, <code>no alternative certificate subject name matches</code></td><td>SAN이 없거나 접속한 이름이 SAN에 없음</td><td><code>server.ext</code>의 <code>subjectAltName</code>에 이름이나 IP를 넣고 다시 서명</td></tr>
+  <tr><td><code>unable to get local issuer certificate</code>, <code>self signed certificate in certificate chain</code></td><td>클라이언트가 CA를 신뢰하지 않음, 또는 중간 CA가 빠짐</td><td>13단계 CA 등록. 중간 CA를 쓰면 fullchain 설정</td></tr>
+  <tr><td><code>ca md too weak</code>, <code>EE certificate key too weak</code></td><td>SHA-1 서명이나 RSA 2048비트 미만 키 (Rocky 9, 10 정책)</td><td><code>-sha256</code>, RSA 2048비트 이상으로 다시 발급</td></tr>
+  <tr><td>httpd가 <code>Permission denied</code>로 키를 못 읽음</td><td>SELinux 라벨 또는 파일 권한</td><td><code>restorecon -Rv /etc/pki/tls</code>, <code>ls -Z</code>로 <code>cert_t</code> 확인</td></tr>
+  <tr><td><code>key values mismatch</code></td><td>인증서와 개인 키의 짝이 안 맞음</td><td>11단계의 공개 키 비교로 확인</td></tr>
+  <tr><td>macOS, iOS에서만 신뢰되지 않음</td><td>서버 인증서 유효기간이 825일 초과, 또는 <code>extendedKeyUsage</code>에 <code>serverAuth</code> 없음</td><td>825일 이하, <code>serverAuth</code> 넣어 다시 발급</td></tr>
+  <tr><td><code>certificate is not yet valid</code></td><td>서버나 클라이언트의 시계가 틀림</td><td><code>chronyc tracking</code>으로 시간 동기화 확인</td></tr>
+  <tr><td>Kafka: <code>No subject alternative names matching ...</code></td><td><code>advertised.listeners</code>나 컨트롤러 주소의 이름이 브로커 인증서 SAN에 없음</td><td>HOSTS의 이름·추가 SAN을 맞추고 그 호스트만 다시 발급</td></tr>
+  <tr><td>Kafka: <code>Received fatal alert: bad_certificate</code>, <code>certificate_unknown</code></td><td>클라이언트 인증서 없음, 서비스 CA가 아닌 CA로 발급, 또는 브로커 인증서에 <code>clientAuth</code> 없음</td><td>keystore·truststore 경로와 암호 확인. 브로커 역할을 <code>kafka</code>로 지정</td></tr>
+  <tr><td>Java: <code>keystore password was incorrect</code>, PKCS12 읽기 오류</td><td>오래된 Java(8u301 미만)가 OpenSSL 3의 AES 기반 PKCS#12를 못 읽음</td><td><code>P12_OPTS=-legacy ./gen-certs.sh</code>로 다시 생성</td></tr>
+  <tr><td>Docker: dockerd가 시작 안 됨 (<code>the following directives are specified both as a flag and in the configuration file: hosts</code>)</td><td>systemd 유닛의 <code>-H fd://</code>와 <code>daemon.json</code>의 <code>hosts</code>가 충돌</td><td>20-1의 override.conf 적용</td></tr>
+  <tr><td>Docker: <code>remote error: tls: bad certificate</code></td><td>Docker CA가 아닌 CA로 발급한 클라이언트 인증서 사용 (정상적인 거부)</td><td><code>~/.docker/</code>에 docker-admins 인증서 사용</td></tr>
+  <tr><td>인증서에 확장이 하나도 없음</td><td><code>x509 -req</code>에 <code>-extfile</code>을 빠뜨림</td><td>10단계처럼 <code>-extfile server.ext</code> 지정</td></tr>
+</table>
+
+<h2 id="cheat">23. 명령어 요약</h2>
+<pre><code># ── 루트 CA (최초 1회) ──
+openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:4096 -aes-256-cbc -out ca/ca.key
+openssl req -x509 -new -config ca.cnf -key ca/ca.key -sha256 -days 3650 -out ca/ca.crt
+
+# ── 서버 인증서 (서버마다) ──
+openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:2048 -out server/server.key
+openssl req -new -config server.cnf -key server/server.key -out server/server.csr
+openssl x509 -req -in server/server.csr -CA ca/ca.crt -CAkey ca/ca.key \
+  -CAserial ca/ca.srl -CAcreateserial -sha256 -days 825 -extfile server.ext -out server/server.crt
+
+# ── 검증 ──
+openssl verify -CAfile ca/ca.crt server/server.crt
+openssl x509 -in server/server.crt -noout -text
+
+# ── 클라이언트 신뢰 등록 (Rocky) ──
+cp ca.crt /etc/pki/ca-trust/source/anchors/ &amp;&amp; update-ca-trust</code></pre>
+
+</main>
+</div>
+<script>
+  document.querySelectorAll('pre').forEach(function (pre) {
+    var btn = document.createElement('button');
+    btn.className = 'copy';
+    btn.textContent = '복사';
+    btn.addEventListener('click', function () {
+      var code = pre.querySelector('code').cloneNode(true);
+      var file = code.querySelector('.file');
+      if (file) file.remove();
+      navigator.clipboard.writeText(code.textContent).then(function () {
+        btn.textContent = '복사됨';
+        setTimeout(function () { btn.textContent = '복사'; }, 1500);
+      });
+    });
+    pre.appendChild(btn);
+  });
+</script>
+</body>
+</html>
