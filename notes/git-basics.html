@@ -1,0 +1,588 @@
+---
+title: Git 기본 개념 가이드
+---
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Git 기본 개념 가이드</title>
+<style>
+  @import url('https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable.min.css');
+  :root {
+    --accent: #003876; --accent-2: #0b5cad; --accent-soft: #e8f0fa;
+    --ink: #17181a; --muted: #5a6068; --line: #e3e6ea; --bg: #ffffff; --bg-soft: #f5f7fa;
+    --warn: #b3261e; --warn-soft: #fdecea; --ok: #1f7a4d; --radius: 14px;
+    --maxw: 960px; --fs-body: 18px; --lh-body: 1.75;
+    --font: "Pretendard Variable", Pretendard, -apple-system, "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: var(--font); font-size: var(--fs-body); line-height: var(--lh-body); color: var(--ink); background: var(--bg-soft); word-break: keep-all; overflow-wrap: break-word; }
+  .sheet { max-width: var(--maxw); margin: 0 auto; background: var(--bg); padding: 0 0 56px; }
+  p { margin: 0 0 14px; }
+  code { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 0.88em; background: var(--bg-soft); border: 1px solid var(--line); border-radius: 6px; padding: 1px 6px; white-space: nowrap; }
+  pre { background: #10233f; color: #e6edf7; border-radius: var(--radius); padding: 16px 20px; overflow-x: auto; font-size: 15px; line-height: 1.6; margin: 14px 0 20px; }
+  pre code { background: none; border: none; padding: 0; color: inherit; white-space: pre; font-size: inherit; }
+  pre .c { color: #8fa6c4; }
+  .masthead { background: var(--accent); color: #fff; padding: 18px 32px; display: flex; align-items: center; gap: 12px; font-size: 15px; }
+  .masthead .emblem { width: 28px; height: 28px; border-radius: 50%; background: #fff; color: var(--accent); display: grid; place-items: center; font-weight: 800; font-size: 14px; }
+  .masthead .doctype { margin-left: auto; background: rgba(255,255,255,.16); padding: 4px 12px; border-radius: 999px; font-size: 13px; font-weight: 600; }
+  .title { padding: 40px 32px 8px; }
+  .title .kicker { color: var(--accent-2); font-weight: 700; font-size: 16px; margin-bottom: 8px; }
+  .title h1 { margin: 0 0 12px; font-size: 32px; line-height: 1.3; font-weight: 800; }
+  .title .sub { color: var(--muted); font-size: 17px; margin: 0; }
+  .body { padding: 8px 32px 0; }
+  .summary { border: 2px solid var(--accent); border-radius: var(--radius); overflow: hidden; margin: 24px 0 36px; }
+  .summary .head { background: var(--accent); color: #fff; padding: 12px 22px; font-weight: 700; }
+  .summary dl { margin: 0; display: grid; grid-template-columns: 132px 1fr; }
+  .summary dt, .summary dd { margin: 0; padding: 14px 22px; border-top: 1px solid var(--line); }
+  .summary dl > dt:first-of-type, .summary dl > dt:first-of-type + dd { border-top: none; }
+  .summary dt { background: var(--bg-soft); font-weight: 700; color: var(--accent); white-space: nowrap; }
+  section { margin: 0 0 42px; }
+  h2 { font-size: 23px; font-weight: 800; margin: 0 0 16px; padding-left: 16px; border-left: 6px solid var(--accent-2); line-height: 1.4; }
+  h2 .q { color: var(--accent-2); }
+  h3 { font-size: 19px; margin: 24px 0 8px; color: var(--accent); }
+  table { width: 100%; border-collapse: separate; border-spacing: 0; margin: 18px 0 24px; font-size: 16px; border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; }
+  th, td { padding: 12px 16px; text-align: left; border-bottom: 1px solid var(--line); vertical-align: top; }
+  tbody tr:last-child td { border-bottom: none; }
+  th { background: var(--accent-soft); color: var(--accent); font-size: 15px; }
+  tbody td:first-child { font-weight: 600; color: var(--accent); white-space: nowrap; }
+  dl.deflist { margin: 4px 0 22px; border: 1px solid var(--line); border-left: 5px solid var(--accent-2); border-radius: 0 var(--radius) var(--radius) 0; overflow: hidden; display: grid; grid-template-columns: max-content 1fr; }
+  dl.deflist > div { display: contents; }
+  dl.deflist dt { margin: 0; padding: 13px 18px; background: var(--bg-soft); font-weight: 700; color: var(--accent); border-top: 1px solid var(--line); white-space: nowrap; }
+  dl.deflist dd { margin: 0; padding: 13px 18px; border-top: 1px solid var(--line); }
+  dl.deflist > div:first-child dt, dl.deflist > div:first-child dd { border-top: none; }
+  .callout { border-radius: var(--radius); padding: 16px 20px 16px 52px; position: relative; margin: 18px 0; font-size: 16.5px; }
+  .callout::before { position: absolute; left: 18px; top: 16px; font-size: 20px; }
+  .callout.warn { background: var(--warn-soft); border: 1px solid #f3c6c1; }
+  .callout.warn::before { content: "⚠️"; }
+  .callout.warn .t { color: var(--warn); font-weight: 700; }
+  .callout.tip { background: #eef7f1; border: 1px solid #c8e6d4; }
+  .callout.tip::before { content: "💡"; }
+  .callout.tip .t { color: var(--ok); font-weight: 700; }
+  figure { margin: 16px 0 22px; border: 1px solid var(--line); border-radius: var(--radius); padding: 14px; background: var(--bg-soft); }
+  figure svg { width: 100%; height: auto; display: block; }
+  figcaption { font-size: 15px; color: var(--muted); margin-top: 8px; }
+  .cmp { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .faq { border-top: 2px solid var(--line); }
+  .faq details { border-bottom: 1px solid var(--line); padding: 4px 0; }
+  .faq summary { cursor: pointer; padding: 14px 8px; font-weight: 700; font-size: 17.5px; }
+  .faq .answer { padding: 0 8px 16px; }
+  footer { margin-top: 36px; padding: 22px 32px; border-top: 1px solid var(--line); color: var(--muted); font-size: 14px; }
+  @media (max-width: 640px) {
+    .title h1 { font-size: 26px; }
+    .summary dl { grid-template-columns: 1fr; }
+    .summary dt { border-top: 1px solid var(--line); }
+    .summary dl > dt:first-of-type + dd { border-top: 1px solid var(--line); }
+    .cmp { grid-template-columns: 1fr; }
+    table { display: block; overflow-x: auto; }
+    dl.deflist { grid-template-columns: 1fr; }
+    dl.deflist dt { white-space: normal; }
+    .body { padding: 8px 18px 0; }
+  }
+  @media print { body { background: #fff; } .callout, .summary, table, figure, pre { break-inside: avoid; } }
+</style>
+</head>
+<body>
+<a href="/notes.html">← 개념 노트 목록</a>
+<main class="sheet">
+
+  <div class="masthead">
+    <span class="emblem" aria-hidden="true">G</span>
+    <span class="org">Git 입문</span>
+    <span class="doctype">학습 가이드</span>
+  </div>
+
+  <div class="title">
+    <p class="kicker">버전 관리 기초</p>
+    <h1>Git 기본 개념 — branch, tag, merge, rebase</h1>
+    <p class="sub">Git은 "스냅샷(commit)을 쌓고, 그 위에 이름표(branch·tag)를 붙이는" 도구입니다. 이 한 줄만 이해하면 나머지는 따라옵니다.</p>
+  </div>
+
+  <div class="body">
+
+    <div class="summary">
+      <div class="head">📋 한눈에 보기</div>
+      <dl>
+        <dt>commit</dt><dd>변경 내용의 <strong>스냅샷</strong>. 고유 해시(ID)와 부모 commit을 가짐</dd>
+        <dt>branch</dt><dd>특정 commit을 가리키는 <strong>움직이는 이름표</strong>. 새 commit이 생기면 따라 이동</dd>
+        <dt>tag</dt><dd>특정 commit에 붙인 <strong>고정된 이름표</strong>. 릴리스 표시용 (v1.0.0)</dd>
+        <dt>merge</dt><dd>두 갈래의 작업을 <strong>합친다</strong>. 이력을 그대로 보존</dd>
+        <dt>rebase</dt><dd>내 commit들을 다른 지점 위로 <strong>옮겨 다시 쌓는다</strong>. 이력이 한 줄로 정리됨</dd>
+        <dt>PR</dt><dd>내 branch를 합쳐 달라는 <strong>요청 + 리뷰 공간</strong>. 팀 협업의 중심</dd>
+      </dl>
+    </div>
+
+    <!-- 1. 구조 -->
+    <section>
+      <h2><span class="q">구조</span> Git의 데이터 모델</h2>
+      <p>Git 이력은 commit이 부모를 가리키며 이어진 <strong>그래프</strong>입니다. 파일 변경 목록이 아니라, 그 시점 전체 상태의 스냅샷을 저장합니다.</p>
+      <figure>
+        <svg viewBox="0 0 560 130" role="img" aria-label="commit 체인과 branch, HEAD">
+          <g stroke="#0b5cad" stroke-width="2" fill="none"><line x1="70" y1="70" x2="170" y2="70"/><line x1="200" y1="70" x2="300" y2="70"/><line x1="330" y1="70" x2="430" y2="70"/></g>
+          <g fill="#e8f0fa" stroke="#003876" stroke-width="2"><circle cx="55" cy="70" r="18"/><circle cx="185" cy="70" r="18"/><circle cx="315" cy="70" r="18"/><circle cx="445" cy="70" r="18"/></g>
+          <g font-size="13" fill="#003876" text-anchor="middle" font-family="monospace"><text x="55" y="75">A</text><text x="185" y="75">B</text><text x="315" y="75">C</text><text x="445" y="75">D</text></g>
+          <rect x="395" y="14" width="100" height="26" rx="13" fill="#0b5cad"/><text x="445" y="32" fill="#fff" font-size="14" text-anchor="middle">main</text>
+          <line x1="445" y1="40" x2="445" y2="50" stroke="#0b5cad" stroke-width="2"/>
+          <rect x="505" y="82" width="52" height="24" rx="12" fill="#1f7a4d"/><text x="531" y="99" fill="#fff" font-size="13" text-anchor="middle">HEAD</text>
+          <text x="55" y="112" font-size="12" fill="#5a6068" text-anchor="middle">부모 ←</text>
+        </svg>
+        <figcaption>각 원이 commit(A→B→C→D). <code>main</code>은 D를 가리키는 이름표, <code>HEAD</code>는 "지금 내가 있는 위치"입니다.</figcaption>
+      </figure>
+      <dl class="deflist">
+        <div><dt>repository</dt><dd>이력 전체가 저장된 저장소 (<code>.git</code> 폴더).</dd></div>
+        <div><dt>working tree</dt><dd>지금 디스크에서 편집 중인 파일들.</dd></div>
+        <div><dt>staging area</dt><dd>다음 commit에 넣기로 고른 변경 (<code>git add</code>로 올림). index라고도 함.</dd></div>
+        <div><dt>commit</dt><dd>staging 내용을 스냅샷으로 확정 (<code>git commit</code>). 한 번 만들면 바꿀 수 없음.</dd></div>
+        <div><dt>HEAD</dt><dd>현재 위치. 보통 현재 branch를 가리키고, 그 branch가 commit을 가리킴.</dd></div>
+        <div><dt>remote</dt><dd>원격 저장소. 기본 이름은 <code>origin</code>. <code>origin/main</code>은 원격 main의 로컬 사본.</dd></div>
+      </dl>
+      <pre><code><span class="c"># 기본 흐름: 수정 → 선택(add) → 확정(commit)</span>
+git status
+git add file.txt
+git commit -m "메시지"
+git log --oneline --graph --all   <span class="c"># 이력을 그래프로 보기</span></code></pre>
+    </section>
+
+    <!-- 2. branch -->
+    <section>
+      <h2><span class="q">branch</span> 작업을 갈라 쓰는 이름표</h2>
+      <p>branch는 <strong>commit 하나를 가리키는 포인터</strong>일 뿐입니다. 파일을 복사하지 않아 만들고 지우는 비용이 거의 없습니다. 새 기능은 별도 branch에서 작업하고, 완성되면 main에 합칩니다.</p>
+      <figure>
+        <svg viewBox="0 0 560 150" role="img" aria-label="main에서 feature branch가 갈라진 모습">
+          <g stroke="#0b5cad" stroke-width="2" fill="none"><line x1="73" y1="50" x2="167" y2="50"/><line x1="203" y1="50" x2="297" y2="50"/><path d="M203 56 C 230 56 240 110 270 110"/><line x1="303" y1="110" x2="397" y2="110"/></g>
+          <g fill="#e8f0fa" stroke="#003876" stroke-width="2"><circle cx="55" cy="50" r="18"/><circle cx="185" cy="50" r="18"/><circle cx="315" cy="50" r="18"/><circle cx="285" cy="110" r="18"/><circle cx="415" cy="110" r="18"/></g>
+          <g font-size="13" fill="#003876" text-anchor="middle" font-family="monospace"><text x="55" y="55">A</text><text x="185" y="55">B</text><text x="315" y="55">C</text><text x="285" y="115">D</text><text x="415" y="115">E</text></g>
+          <rect x="265" y="8" width="100" height="26" rx="13" fill="#0b5cad"/><text x="315" y="26" fill="#fff" font-size="14" text-anchor="middle">main</text>
+          <rect x="445" y="98" width="100" height="26" rx="13" fill="#1f7a4d"/><text x="495" y="116" fill="#fff" font-size="14" text-anchor="middle">feature</text>
+        </svg>
+        <figcaption>B에서 feature가 갈라져 D, E가 쌓였고, 그 사이 main은 C로 진행했습니다.</figcaption>
+      </figure>
+      <pre><code>git branch                    <span class="c"># 목록</span>
+git switch -c feature/login   <span class="c"># 만들고 이동 (구버전: git checkout -b)</span>
+git switch main               <span class="c"># 이동</span>
+git branch -d feature/login   <span class="c"># 병합 끝난 branch 삭제</span></code></pre>
+      <div class="callout tip"><span class="t">도움말</span> &nbsp;<code>main</code>은 이름이 특별한 게 아니라 관례입니다(과거엔 <code>master</code>). 기본 branch는 저장소 설정으로 정해집니다.</div>
+    </section>
+
+    <!-- 3. tag -->
+    <section>
+      <h2><span class="q">tag</span> 움직이지 않는 이름표</h2>
+      <p>branch는 commit이 쌓이면 따라 움직이지만, tag는 <strong>한 commit에 고정</strong>됩니다. "이 시점이 v1.0.0 릴리스"처럼 되돌아갈 기준점을 남길 때 씁니다.</p>
+      <table>
+        <thead><tr><th>구분</th><th>lightweight</th><th>annotated</th></tr></thead>
+        <tbody>
+          <tr><td>정체</td><td>commit을 가리키는 단순 이름</td><td>작성자·날짜·메시지를 가진 별도 객체</td></tr>
+          <tr><td>생성</td><td><code>git tag v1.0.0</code></td><td><code>git tag -a v1.0.0 -m "첫 릴리스"</code></td></tr>
+          <tr><td>용도</td><td>임시 표시</td><td><strong>릴리스 권장</strong> (서명 가능)</td></tr>
+        </tbody>
+      </table>
+      <pre><code>git tag                       <span class="c"># 목록</span>
+git show v1.0.0               <span class="c"># 내용 확인</span>
+git push origin v1.0.0        <span class="c"># tag는 push를 따로 해야 올라감</span>
+git push origin --tags        <span class="c"># 모든 tag push</span>
+git tag -d v1.0.0             <span class="c"># 로컬 삭제</span></code></pre>
+      <table>
+        <thead><tr><th>비교</th><th>branch</th><th>tag</th></tr></thead>
+        <tbody>
+          <tr><td>이동</td><td>commit 시 자동으로 앞으로 이동</td><td>고정 (이동하지 않음)</td></tr>
+          <tr><td>의미</td><td>"진행 중인 작업 흐름"</td><td>"특정 시점·릴리스"</td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <!-- 4. merge -->
+    <section>
+      <h2><span class="q">merge</span> 두 갈래를 합친다</h2>
+      <p><code>git merge feature</code>는 feature의 변경을 현재 branch로 가져옵니다. 두 가지 모양이 있습니다.</p>
+      <dl class="deflist">
+        <div><dt>fast-forward</dt><dd>현재 branch가 갈라진 뒤 전혀 진행하지 않았을 때. 포인터만 앞으로 옮기면 끝이라 merge commit이 생기지 않음.</dd></div>
+        <div><dt>3-way merge</dt><dd>양쪽 모두 진행했을 때. 공통 조상과 양쪽 끝을 비교해 합치고, <strong>부모가 둘인 merge commit</strong>을 만듦.</dd></div>
+      </dl>
+      <figure>
+        <svg viewBox="0 0 560 150" role="img" aria-label="3-way merge 결과">
+          <g stroke="#0b5cad" stroke-width="2" fill="none"><line x1="73" y1="50" x2="167" y2="50"/><line x1="203" y1="50" x2="297" y2="50"/><line x1="333" y1="50" x2="417" y2="50"/><path d="M203 56 C 230 56 240 110 270 110"/><line x1="303" y1="110" x2="340" y2="110"/><path d="M360 110 C 390 110 400 60 420 56"/></g>
+          <g fill="#e8f0fa" stroke="#003876" stroke-width="2"><circle cx="55" cy="50" r="18"/><circle cx="185" cy="50" r="18"/><circle cx="315" cy="50" r="18"/><circle cx="285" cy="110" r="18"/><circle cx="345" cy="110" r="0"/></g>
+          <circle cx="440" cy="50" r="18" fill="#fff3cd" stroke="#b58100" stroke-width="2"/>
+          <g font-size="13" fill="#003876" text-anchor="middle" font-family="monospace"><text x="55" y="55">A</text><text x="185" y="55">B</text><text x="315" y="55">C</text><text x="285" y="115">D</text><text x="440" y="55">M</text></g>
+          <rect x="390" y="8" width="100" height="26" rx="13" fill="#0b5cad"/><text x="440" y="26" fill="#fff" font-size="14" text-anchor="middle">main</text>
+          <rect x="370" y="98" width="100" height="26" rx="13" fill="#1f7a4d"/><text x="420" y="116" fill="#fff" font-size="14" text-anchor="middle">feature</text>
+        </svg>
+        <figcaption>M은 C와 D를 부모로 가진 merge commit. 갈라졌다 합쳐진 사실이 이력에 그대로 남습니다.</figcaption>
+      </figure>
+      <pre><code>git switch main
+git merge feature             <span class="c"># 가능하면 fast-forward, 아니면 merge commit</span>
+git merge --no-ff feature     <span class="c"># 항상 merge commit 생성</span>
+git merge --abort             <span class="c"># 충돌 나서 중단하고 싶을 때</span></code></pre>
+      <h3>충돌(conflict)</h3>
+      <p>양쪽이 같은 줄을 다르게 고쳤으면 Git이 스스로 못 정합니다. 파일에 표시가 남으니 직접 고른 뒤 commit하면 됩니다.</p>
+      <pre><code>&lt;&lt;&lt;&lt;&lt;&lt;&lt; HEAD
+현재 branch의 내용
+=======
+합치려는 branch의 내용
+&gt;&gt;&gt;&gt;&gt;&gt;&gt; feature</code></pre>
+      <p>표시(<code>&lt;&lt;&lt;&lt;&lt;&lt;&lt;</code>, <code>=======</code>, <code>&gt;&gt;&gt;&gt;&gt;&gt;&gt;</code>)를 지우고 원하는 내용만 남긴 뒤 <code>git add</code> → <code>git commit</code>.</p>
+    </section>
+
+    <!-- 5. rebase -->
+    <section>
+      <h2><span class="q">rebase</span> commit을 옮겨 다시 쌓는다</h2>
+      <p><code>git rebase main</code>은 feature에서만 생긴 commit(D, E)을 잠시 떼어 두고, feature의 시작점을 main의 끝(C)으로 옮긴 뒤 <strong>같은 변경을 새 commit(D′, E′)으로 다시 적용</strong>합니다. 결과는 갈라진 적 없는 한 줄 이력입니다.</p>
+      <figure>
+        <svg viewBox="0 0 560 220" role="img" aria-label="rebase 전후">
+          <g font-size="13" fill="#5a6068"><text x="8" y="16">rebase 전</text><text x="8" y="130">rebase 후</text></g>
+          <g stroke="#0b5cad" stroke-width="2" fill="none"><line x1="73" y1="40" x2="167" y2="40"/><line x1="203" y1="40" x2="297" y2="40"/><path d="M203 46 C 220 46 225 90 245 90"/><line x1="273" y1="90" x2="327" y2="90"/>
+            <line x1="73" y1="160" x2="167" y2="160"/><line x1="203" y1="160" x2="297" y2="160"/><line x1="333" y1="160" x2="387" y2="160"/><line x1="423" y1="160" x2="477" y2="160"/></g>
+          <g fill="#e8f0fa" stroke="#003876" stroke-width="2"><circle cx="55" cy="40" r="18"/><circle cx="185" cy="40" r="18"/><circle cx="315" cy="40" r="18"/><circle cx="255" cy="90" r="18"/><circle cx="345" cy="90" r="18"/>
+            <circle cx="55" cy="160" r="18"/><circle cx="185" cy="160" r="18"/><circle cx="315" cy="160" r="18"/></g>
+          <g fill="#fff3cd" stroke="#b58100" stroke-width="2"><circle cx="405" cy="160" r="18"/><circle cx="495" cy="160" r="18"/></g>
+          <g font-size="13" fill="#003876" text-anchor="middle" font-family="monospace"><text x="55" y="45">A</text><text x="185" y="45">B</text><text x="315" y="45">C</text><text x="255" y="95">D</text><text x="345" y="95">E</text>
+            <text x="55" y="165">A</text><text x="185" y="165">B</text><text x="315" y="165">C</text><text x="405" y="165">D′</text><text x="495" y="165">E′</text></g>
+        </svg>
+        <figcaption>위: rebase 전 (D, E가 B에서 갈라짐). 아래: rebase 후 (C 뒤로 새 commit D′, E′가 이어짐 — 내용은 같지만 해시가 다른 별개 commit).</figcaption>
+      </figure>
+      <pre><code>git switch feature
+git rebase main               <span class="c"># feature를 main의 최신 위로 옮김</span>
+git rebase --continue         <span class="c"># 충돌 해결 후 계속</span>
+git rebase --abort            <span class="c"># 취소하고 원래대로</span>
+
+git rebase -i HEAD~3          <span class="c"># 최근 3개 commit을 합치기/수정/순서변경 (interactive)</span></code></pre>
+      <div class="callout warn"><span class="t">황금률</span> &nbsp;이미 <strong>push해서 남이 가져간 commit은 rebase하지 마세요.</strong> rebase는 commit을 "새로 만드는" 것이라 해시가 바뀌고, 다른 사람의 이력과 어긋납니다. 내 로컬에서만 가진 commit에만 쓰세요.</div>
+    </section>
+
+    <!-- 6. merge vs rebase -->
+    <section>
+      <h2><span class="q">비교</span> merge와 rebase, 언제 무엇을?</h2>
+      <table>
+        <thead><tr><th>항목</th><th>merge</th><th>rebase</th></tr></thead>
+        <tbody>
+          <tr><td>이력 모양</td><td>갈래와 합류가 그대로 보임</td><td>한 줄로 깔끔</td></tr>
+          <tr><td>기존 commit</td><td>변하지 않음 (안전)</td><td>새 commit으로 교체됨 (해시 변경)</td></tr>
+          <tr><td>충돌 해결</td><td>한 번에 해결</td><td>commit마다 나눠서 해결할 수 있음</td></tr>
+          <tr><td>공유 branch</td><td>안전</td><td>위험 (force push 필요)</td></tr>
+          <tr><td>추천 상황</td><td>main에 기능을 합칠 때, 공유 branch</td><td>내 feature를 최신 main에 맞출 때</td></tr>
+        </tbody>
+      </table>
+      <div class="callout tip"><span class="t">실무 패턴</span> &nbsp;① feature에서 <code>git rebase main</code>으로 최신화 → ② main에서 <code>git merge --no-ff feature</code>로 합류. 개인 작업은 깔끔하게, 공유 이력은 안전하게 유지합니다.</div>
+    </section>
+
+    <!-- 7. 기타 용어 -->
+    <section>
+      <h2><span class="q">그 밖의</span> 자주 만나는 명령과 용어</h2>
+      <table>
+        <thead><tr><th>용어</th><th>설명</th></tr></thead>
+        <tbody>
+          <tr><td>clone</td><td>원격 저장소를 통째로 복제. <code>git clone &lt;url&gt;</code></td></tr>
+          <tr><td>fetch</td><td>원격 변경을 <strong>가져오기만</strong> 함(내 branch는 그대로). 안전</td></tr>
+          <tr><td>pull</td><td><code>fetch</code> + <code>merge</code>(또는 <code>--rebase</code>). 가져와서 합침</td></tr>
+          <tr><td>push</td><td>내 commit을 원격에 올림</td></tr>
+          <tr><td>stash</td><td>commit하기 애매한 변경을 임시 보관. <code>git stash</code> / <code>git stash pop</code></td></tr>
+          <tr><td>cherry-pick</td><td>다른 branch의 commit <strong>하나만</strong> 골라 현재 branch에 적용</td></tr>
+          <tr><td>reset</td><td>branch 포인터를 과거로 되돌림. <code>--soft</code> / <code>--mixed</code> / <code>--hard</code>(변경까지 삭제)</td></tr>
+          <tr><td>revert</td><td>특정 commit을 <strong>취소하는 새 commit</strong>을 만듦. 공유 이력에서 안전</td></tr>
+          <tr><td>diff</td><td>변경 내용 비교. <code>git diff</code>, <code>git diff main..feature</code></td></tr>
+          <tr><td>.gitignore</td><td>추적하지 않을 파일 패턴 목록 (빌드 산출물, 비밀 키 등)</td></tr>
+          <tr><td>detached HEAD</td><td>HEAD가 branch가 아닌 commit을 직접 가리키는 상태. 여기서 commit하면 branch가 없어 잃기 쉬움 → <code>git switch -c 이름</code>으로 branch 생성</td></tr>
+        </tbody>
+      </table>
+      <div class="callout warn"><span class="t">되돌릴 수 없는 명령</span> &nbsp;<code>reset --hard</code>, <code>push --force</code>, <code>clean -fd</code>는 작업을 잃을 수 있습니다. 실행 전 <code>git status</code>와 <code>git log</code>로 대상을 확인하세요. (그래도 commit한 내용은 <code>git reflog</code>로 한동안 복구할 수 있습니다.)</div>
+    </section>
+
+    <!-- 8. PR 용어 -->
+    <section>
+      <h2><span class="q">협업</span> PR과 코드 리뷰 용어</h2>
+      <p>혼자 쓸 때는 branch·merge만으로 충분하지만, 팀에서는 <strong>"합치기 전에 남이 검토한다"</strong>는 절차가 더해집니다. 그 중심이 Pull Request입니다.</p>
+      <dl class="deflist">
+        <div><dt>PR / MR</dt><dd>Pull Request(GitHub), Merge Request(GitLab). "내 branch를 main에 합쳐 주세요"라는 <strong>요청 + 토론 공간</strong>. Git 기능이 아니라 호스팅 서비스의 기능.</dd></div>
+        <div><dt>base / head</dt><dd>PR에서 base는 합쳐질 대상(보통 <code>main</code>), head는 합칠 내용이 든 내 branch.</dd></div>
+        <div><dt>Draft PR</dt><dd>"아직 작업 중" 표시. 리뷰 요청 전에 진행 상황을 공유하거나 CI만 돌려 볼 때 사용.</dd></div>
+        <div><dt>reviewer</dt><dd>PR을 검토하는 사람. 의견은 줄 단위 inline comment로 남김.</dd></div>
+        <div><dt>approve</dt><dd>리뷰어의 승인. "Request changes"는 수정 요청.</dd></div>
+        <div><dt>CI / checks</dt><dd>PR마다 자동으로 도는 테스트·린트·빌드. 통과(green)해야 merge 가능하게 설정하는 것이 일반적.</dd></div>
+        <div><dt>protected branch</dt><dd>직접 push 금지, PR·승인·CI 통과를 강제하도록 보호한 branch. 보통 <code>main</code>.</dd></div>
+        <div><dt>CODEOWNERS</dt><dd>경로별 담당자를 적은 파일. 해당 파일을 건드린 PR에 담당자가 자동으로 리뷰어로 지정됨.</dd></div>
+        <div><dt>fork</dt><dd>남의 저장소를 <strong>내 계정으로 복제</strong>한 것. 쓰기 권한이 없는 오픈소스에 기여할 때 fork → 수정 → PR 순서로 진행.</dd></div>
+        <div><dt>upstream</dt><dd>fork의 원본 저장소(관례상 remote 이름 <code>upstream</code>). 또는 branch가 추적하는 원격 branch를 뜻하기도 함.</dd></div>
+        <div><dt>issue</dt><dd>버그·작업 요청 티켓. PR 본문에 <code>Closes #123</code>을 쓰면 merge 시 issue가 자동으로 닫힘.</dd></div>
+        <div><dt>release</dt><dd>tag 위에 변경 내역·첨부 파일을 붙여 공개하는 단위(GitHub Releases).</dd></div>
+      </dl>
+
+      <h3>PR을 합치는 세 가지 방식</h3>
+      <p>PR의 "Merge" 버튼에는 보통 세 가지 선택지가 있고, 이력 모양이 달라집니다.</p>
+      <table>
+        <thead><tr><th>방식</th><th>결과</th><th>장점</th><th>단점</th></tr></thead>
+        <tbody>
+          <tr><td>Merge commit</td><td>branch의 commit 전부 + merge commit 1개</td><td>원래 이력·작성자 보존</td><td>이력이 복잡해짐</td></tr>
+          <tr><td>Squash and merge</td><td>branch의 commit을 <strong>1개로 합쳐</strong> main에 추가</td><td>main이 "PR 1개 = commit 1개"로 깔끔, 되돌리기 쉬움</td><td>세부 commit 이력이 사라짐</td></tr>
+          <tr><td>Rebase and merge</td><td>commit들을 main 끝에 <strong>한 줄로 재적용</strong></td><td>선형 이력 + 세부 commit 유지</td><td>해시가 바뀜, commit이 정돈돼 있어야 함</td></tr>
+        </tbody>
+      </table>
+      <div class="callout tip"><span class="t">선택 기준</span> &nbsp;팀 규칙이 있으면 따르세요. 정한 게 없다면 "작업 도중 commit이 지저분한 PR"은 squash, "commit이 잘 정리된 PR"은 rebase 또는 merge commit이 무난합니다. squash를 쓰면 <strong>PR 제목이 곧 main의 commit 메시지</strong>가 되므로 제목을 신경 써서 쓰세요.</div>
+
+      <h3>좋은 PR의 모양</h3>
+      <ul style="margin:0 0 14px;padding-left:22px">
+        <li><strong>작게</strong> — 한 PR에는 한 가지 목적. 변경 수백 줄 이내가 리뷰하기 좋습니다.</li>
+        <li><strong>제목은 무엇을, 본문은 왜</strong> — 배경, 변경 요약, 테스트 방법, 관련 issue를 적습니다.</li>
+        <li><strong>셀프 리뷰 먼저</strong> — 올리기 전에 diff를 직접 한 번 읽어 디버그 코드·불필요한 변경을 걷어냅니다.</li>
+        <li><strong>리뷰 반영은 추가 commit</strong>으로 — 리뷰 도중 force push하면 어디가 바뀌었는지 리뷰어가 추적하기 어렵습니다. (정리는 merge 직전에 squash)</li>
+      </ul>
+    </section>
+
+    <!-- 9. 브랜치 전략 -->
+    <section>
+      <h2><span class="q">전략</span> 브랜치 운영 방식</h2>
+      <p>"어떤 branch를 몇 개 두고, 어디서 갈라 어디로 합치는가"에 대한 팀의 약속입니다. 대표적인 세 가지를 비교합니다.</p>
+      <table>
+        <thead><tr><th>전략</th><th>구조</th><th>잘 맞는 팀</th></tr></thead>
+        <tbody>
+          <tr><td>GitHub Flow</td><td><code>main</code> 하나 + 짧게 사는 feature branch. PR → merge → 배포</td><td>웹 서비스, 수시 배포 (<strong>가장 단순, 입문 추천</strong>)</td></tr>
+          <tr><td>Trunk-based</td><td>모두가 <code>main</code>에 매우 자주(하루 단위) 합침. 미완성 기능은 feature flag로 숨김</td><td>CI/CD가 탄탄한 숙련 팀</td></tr>
+          <tr><td>Git Flow</td><td><code>main</code> + <code>develop</code> + <code>feature/*</code> + <code>release/*</code> + <code>hotfix/*</code></td><td>버전 단위 릴리스, 여러 버전 동시 유지 보수 (설치형 소프트웨어)</td></tr>
+        </tbody>
+      </table>
+
+      <h3>branch 이름 규칙 (예)</h3>
+      <pre><code>feature/login-page        <span class="c"># 새 기능</span>
+fix/null-pointer-order    <span class="c"># 버그 수정</span>
+hotfix/payment-timeout    <span class="c"># 운영 긴급 수정</span>
+chore/upgrade-deps        <span class="c"># 잡무(의존성, 설정)</span>
+docs/readme-setup         <span class="c"># 문서</span>
+feature/123-login-page    <span class="c"># issue 번호를 넣는 팀도 많음</span></code></pre>
+      <p>소문자와 하이픈(<code>-</code>)을 쓰고, 이름만 보고 목적을 알 수 있게 짓습니다. 오래 살아남는 branch일수록 main과 멀어져 합치기 어려워지니 <strong>branch는 짧게 살게</strong> 하세요.</p>
+    </section>
+
+    <!-- 10. commit 관리 -->
+    <section>
+      <h2><span class="q">commit</span> 잘 쓰는 법</h2>
+      <h3>원칙</h3>
+      <dl class="deflist">
+        <div><dt>작게, 하나만</dt><dd>한 commit = 한 가지 논리적 변경(atomic). "버그 수정 + 포맷 정리 + 기능 추가"를 섞지 않음. 각 commit에서 빌드·테스트가 통과하면 이상적.</dd></div>
+        <div><dt>왜를 적기</dt><dd>diff를 보면 <em>무엇</em>이 바뀌었는지는 알 수 있음. 메시지에는 <em>왜</em>를 남김.</dd></div>
+        <div><dt>비밀 제외</dt><dd>키·비밀번호·<code>.env</code>는 commit 금지. 한 번 들어가면 이력에서 지워도 유출로 간주하고 키를 교체해야 함.</dd></div>
+        <div><dt>생성물 제외</dt><dd>빌드 결과, 로그, IDE 설정은 <code>.gitignore</code>로 추적에서 뺌.</dd></div>
+      </dl>
+
+      <h3>commit 메시지 형식 (Conventional Commits)</h3>
+      <pre><code>&lt;type&gt;(&lt;scope&gt;): &lt;요약 50자 안팎, 명령형/현재형&gt;
+
+&lt;본문: 무엇을 왜 바꿨는지, 72자 안팎에서 줄바꿈&gt;
+
+&lt;꼬리말: Closes #123, BREAKING CHANGE: ...&gt;</code></pre>
+      <table>
+        <thead><tr><th>type</th><th>의미</th></tr></thead>
+        <tbody>
+          <tr><td>feat</td><td>새 기능</td></tr>
+          <tr><td>fix</td><td>버그 수정</td></tr>
+          <tr><td>refactor</td><td>동작은 같고 구조만 개선</td></tr>
+          <tr><td>docs</td><td>문서만 변경</td></tr>
+          <tr><td>test</td><td>테스트 추가·수정</td></tr>
+          <tr><td>chore</td><td>빌드·설정·의존성 등 잡무</td></tr>
+        </tbody>
+      </table>
+      <pre><code>feat(order): 주문 취소 API 추가
+
+취소 가능 상태(PAID, READY)에서만 허용하고 재고를 복원한다.
+이미 출고된 주문은 409를 반환한다.
+
+Closes #123</code></pre>
+      <div class="callout warn"><span class="t">나쁜 예</span> &nbsp;<code>수정</code>, <code>fix</code>, <code>asdf</code>, <code>WIP</code>, <code>final_final</code>. 6개월 뒤의 자신이 읽어도 이유를 알 수 있어야 합니다. 임시 commit은 PR 올리기 전에 정리하세요(아래 예제 4).</div>
+    </section>
+
+    <!-- 11. 실전 예제 -->
+    <section>
+      <h2><span class="q">실전</span> 상황별 예제</h2>
+      <p>아래 예제는 GitHub Flow(<code>main</code> + feature branch + PR)를 기준으로 합니다. 순서대로 따라 하면 한 사이클이 완성됩니다.</p>
+
+      <h3>예제 1. 기능 개발 한 사이클</h3>
+      <pre><code><span class="c"># 1) 최신 main에서 시작</span>
+git switch main
+git pull --ff-only                  <span class="c"># 로컬 main을 원격과 맞춤 (merge commit이 생기면 중단)</span>
+git switch -c feature/123-order-cancel
+
+<span class="c"># 2) 작업 → 논리 단위로 commit</span>
+git add src/order/cancel.py
+git commit -m "feat(order): 주문 취소 서비스 추가"
+git add tests/test_cancel.py
+git commit -m "test(order): 주문 취소 단위 테스트 추가"
+
+<span class="c"># 3) 원격에 올리고 PR 생성</span>
+git push -u origin feature/123-order-cancel   <span class="c"># -u: 이후 git push / git pull 만으로 동작</span>
+<span class="c"># GitHub에서 Compare &amp; pull request (CLI라면: gh pr create)</span>
+
+<span class="c"># 4) 리뷰 반영 → commit 추가 → push</span>
+git add -A
+git commit -m "fix(order): 리뷰 반영 - 상태 검증 순서 변경"
+git push
+
+<span class="c"># 5) merge 후 정리</span>
+git switch main
+git pull --ff-only
+git branch -d feature/123-order-cancel         <span class="c"># 로컬 branch 삭제</span>
+git push origin --delete feature/123-order-cancel   <span class="c"># 원격 branch 삭제 (GitHub 설정으로 자동 삭제 가능)</span></code></pre>
+
+      <h3>예제 2. 작업 중 main이 앞서 나갔을 때 (최신화)</h3>
+      <p>내 branch가 오래돼 main과 벌어졌습니다. 두 방법 중 하나로 최신 main을 반영합니다.</p>
+      <div class="cmp">
+        <div>
+          <p><strong>A. merge로 반영</strong> (안전, 이미 push·공유 중이면 이쪽)</p>
+          <pre><code>git fetch origin
+git merge origin/main
+<span class="c"># 충돌 해결 → git add → git commit</span>
+git push</code></pre>
+        </div>
+        <div>
+          <p><strong>B. rebase로 반영</strong> (선형 이력, 나만 쓰는 branch일 때)</p>
+          <pre><code>git fetch origin
+git rebase origin/main
+<span class="c"># 충돌 해결 → git add → git rebase --continue</span>
+git push --force-with-lease</code></pre>
+        </div>
+      </div>
+      <div class="callout warn"><span class="t">force push는 --force-with-lease로</span> &nbsp;<code>--force</code>는 원격 상태를 보지 않고 덮어씁니다. <code>--force-with-lease</code>는 "내가 마지막으로 본 상태 그대로일 때만" 덮어써서, 그사이 동료가 올린 commit을 실수로 지우는 사고를 막아 줍니다. 단, <code>main</code> 같은 공유 branch에는 어느 쪽이든 쓰지 마세요.</div>
+
+      <h3>예제 3. 충돌 해결 절차</h3>
+      <pre><code>git merge origin/main               <span class="c"># CONFLICT (content): Merge conflict in app.py</span>
+git status                          <span class="c"># both modified: app.py  ← 충돌 파일 확인</span>
+<span class="c"># app.py 를 열어 &lt;&lt;&lt;&lt;&lt;&lt;&lt; ======= &gt;&gt;&gt;&gt;&gt;&gt;&gt; 표시를 정리하고 의도한 최종 내용만 남김</span>
+git add app.py
+git commit                          <span class="c"># 기본 메시지 그대로 저장</span>
+<span class="c"># 도저히 모르겠다면 원래대로: git merge --abort</span></code></pre>
+      <p>충돌이 잦다면 branch가 너무 오래 살아 있다는 신호입니다. <strong>자주 최신화하고 PR을 작게</strong> 유지하는 것이 최선의 예방책입니다.</p>
+
+      <h3>예제 4. PR 올리기 전 commit 정리 (interactive rebase)</h3>
+      <p>작업 중 쌓인 <code>WIP</code>, <code>오타 수정</code> commit을 의미 있는 단위로 합칩니다.</p>
+      <pre><code>git log --oneline main..HEAD       <span class="c"># 내 branch에만 있는 commit 확인</span>
+<span class="c"># a1b2c3 feat(order): 주문 취소 서비스 추가
+# d4e5f6 WIP
+# 7a8b9c 오타 수정
+# 1d2e3f test(order): 취소 테스트 추가</span>
+
+git rebase -i main</code></pre>
+      <p>편집기에서 맨 앞 단어를 바꿉니다.</p>
+      <pre><code>pick   a1b2c3 feat(order): 주문 취소 서비스 추가
+squash d4e5f6 WIP                  <span class="c"># 위 commit에 합치고 메시지 편집</span>
+fixup  7a8b9c 오타 수정             <span class="c"># 위 commit에 합치고 메시지는 버림</span>
+pick   1d2e3f test(order): 취소 테스트 추가</code></pre>
+      <table>
+        <thead><tr><th>명령</th><th>동작</th></tr></thead>
+        <tbody>
+          <tr><td>pick</td><td>그대로 사용</td></tr>
+          <tr><td>reword</td><td>commit은 두고 메시지만 수정</td></tr>
+          <tr><td>squash</td><td>앞 commit에 합침 (메시지도 합침)</td></tr>
+          <tr><td>fixup</td><td>앞 commit에 합침 (메시지는 버림)</td></tr>
+          <tr><td>drop</td><td>commit 삭제</td></tr>
+        </tbody>
+      </table>
+      <div class="callout tip"><span class="t">요령</span> &nbsp;작업 중에 <code>git commit --fixup &lt;해시&gt;</code>로 만들어 두고, 마지막에 <code>git rebase -i --autosquash main</code>을 쓰면 자동으로 알맞은 자리에 fixup이 배치됩니다.</div>
+
+      <h3>예제 5. 방금 한 commit 고치기</h3>
+      <pre><code>git commit --amend -m "새 메시지"          <span class="c"># 직전 commit 메시지 수정</span>
+
+git add forgotten.py
+git commit --amend --no-edit               <span class="c"># 빠뜨린 파일을 직전 commit에 추가</span></code></pre>
+      <p>amend도 commit을 새로 만드는 것이라 해시가 바뀝니다. <strong>push 전의 commit</strong>에만 쓰세요.</p>
+
+      <h3>예제 6. 운영 긴급 수정 (hotfix)</h3>
+      <pre><code>git switch main && git pull --ff-only
+git switch -c hotfix/payment-timeout
+<span class="c"># 수정 + 테스트</span>
+git commit -am "fix(payment): 결제 타임아웃을 30초로 상향"
+git push -u origin hotfix/payment-timeout
+<span class="c"># PR → 빠른 리뷰 → merge → 배포</span>
+git tag -a v1.4.1 -m "결제 타임아웃 핫픽스"      <span class="c"># 릴리스 기준점 남기기</span>
+git push origin v1.4.1</code></pre>
+      <p>Git Flow처럼 <code>develop</code>이 따로 있다면 hotfix를 <code>develop</code>에도 반영해야 다음 릴리스에서 수정이 사라지지 않습니다.</p>
+
+      <h3>예제 7. 잘못했을 때 되돌리기</h3>
+      <table>
+        <thead><tr><th>상황</th><th>명령</th></tr></thead>
+        <tbody>
+          <tr><td>add한 파일을 staging에서 내리기</td><td><code>git restore --staged file</code></td></tr>
+          <tr><td>수정한 파일을 마지막 commit 상태로 되돌리기 <span style="color:#b3261e">(변경 삭제!)</span></td><td><code>git restore file</code></td></tr>
+          <tr><td>방금 commit 취소, 변경은 staging에 유지</td><td><code>git reset --soft HEAD~1</code></td></tr>
+          <tr><td>방금 commit 취소, 변경은 working tree에 유지</td><td><code>git reset HEAD~1</code> (= <code>--mixed</code>)</td></tr>
+          <tr><td>방금 commit과 변경 모두 버리기 <span style="color:#b3261e">(되돌리기 어려움)</span></td><td><code>git reset --hard HEAD~1</code></td></tr>
+          <tr><td>이미 push·merge된 commit 취소</td><td><code>git revert &lt;해시&gt;</code> (취소 commit 추가)</td></tr>
+          <tr><td>merge commit 취소</td><td><code>git revert -m 1 &lt;merge해시&gt;</code></td></tr>
+          <tr><td>reset --hard 등으로 날린 commit 복구</td><td><code>git reflog</code>로 해시 찾기 → <code>git reset --hard &lt;해시&gt;</code></td></tr>
+          <tr><td>엉뚱한 branch에서 commit해 버림</td><td>새 branch를 그 자리에서 만들고(<code>git branch fix/x</code>) 원래 branch는 <code>git reset --hard origin/&lt;branch&gt;</code>로 되돌림</td></tr>
+        </tbody>
+      </table>
+      <p>원칙은 간단합니다. <strong>push 전 이력은 reset·amend·rebase로 자유롭게, push 후(공유된) 이력은 revert로.</strong></p>
+
+      <h3>예제 8. 하던 작업을 잠깐 치워 두기 (stash)</h3>
+      <pre><code>git stash push -m "로그인 작업 중"    <span class="c"># 변경을 임시 보관, working tree는 깨끗해짐</span>
+git switch main                       <span class="c"># 급한 일 처리 …</span>
+git switch feature/login
+git stash list
+git stash pop                         <span class="c"># 보관한 변경을 다시 적용 (목록에서 제거)</span></code></pre>
+
+      <h3>예제 9. 특정 commit만 다른 branch로 가져오기 (cherry-pick)</h3>
+      <pre><code>git switch release/1.3
+git cherry-pick 9f8e7d6               <span class="c"># 해당 commit 하나만 현재 branch에 적용</span>
+git cherry-pick a1b2c3..d4e5f6        <span class="c"># 범위 (a1b2c3 다음부터 d4e5f6까지)</span></code></pre>
+      <p>release 유지 보수 branch에 main의 버그 수정만 옮겨 올 때 흔히 씁니다. 같은 변경이 해시가 다른 commit으로 두 번 존재하게 된다는 점은 알아 두세요.</p>
+
+      <h3>예제 10. fork로 오픈소스에 기여하기</h3>
+      <pre><code>git clone https://github.com/나/project.git     <span class="c"># 내 fork를 clone</span>
+git remote add upstream https://github.com/원본/project.git
+git remote -v                                   <span class="c"># origin(내 fork), upstream(원본) 확인</span>
+
+git fetch upstream
+git switch main
+git merge --ff-only upstream/main               <span class="c"># 내 main을 원본에 맞춤</span>
+git push origin main
+
+git switch -c fix/typo-readme                   <span class="c"># 수정은 항상 branch에서</span>
+<span class="c"># 수정, commit, push 후 GitHub에서 원본 저장소로 PR</span>
+git push -u origin fix/typo-readme</code></pre>
+    </section>
+
+    <!-- 12. 체크리스트 -->
+    <section>
+      <h2><span class="q">정리</span> 하루 작업 체크리스트</h2>
+      <table>
+        <thead><tr><th>시점</th><th>할 일</th></tr></thead>
+        <tbody>
+          <tr><td>시작할 때</td><td><code>git switch main</code> → <code>git pull --ff-only</code> → <code>git switch -c 새-branch</code></td></tr>
+          <tr><td>commit 전</td><td><code>git status</code>, <code>git diff --staged</code>로 들어갈 내용 확인 (비밀·디버그 코드 점검)</td></tr>
+          <tr><td>push 전</td><td><code>git log --oneline main..HEAD</code>로 commit 목록 확인, 필요하면 <code>rebase -i</code>로 정리</td></tr>
+          <tr><td>PR 올릴 때</td><td>diff 셀프 리뷰, 제목·본문·관련 issue 작성, CI 통과 확인</td></tr>
+          <tr><td>merge 후</td><td>main 최신화, 로컬·원격 branch 삭제</td></tr>
+          <tr><td>불안할 때</td><td><code>git status</code>, <code>git log --oneline --graph --all</code>로 현재 상태부터 파악. 막히면 <code>git reflog</code>가 안전망</td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <section>
+      <h2>자주 묻는 질문</h2>
+      <div class="faq">
+        <details open>
+          <summary>pull할 때 merge commit이 자꾸 생겨요.</summary>
+          <p class="answer">pull은 기본이 fetch + merge라서 그렇습니다. <code>git pull --rebase</code>를 쓰면 내 commit을 원격 최신 위에 다시 쌓아 merge commit이 생기지 않습니다.</p>
+        </details>
+        <details>
+          <summary>reset과 revert는 뭐가 다른가요?</summary>
+          <p class="answer">reset은 이력을 되감아 없던 일로 만들고, revert는 "취소 commit"을 추가해 이력을 보존합니다. 이미 push한 commit은 revert가 안전합니다.</p>
+        </details>
+        <details>
+          <summary>branch를 실수로 지웠어요.</summary>
+          <p class="answer"><code>git reflog</code>에서 지우기 직전 commit 해시를 찾아 <code>git switch -c 이름 &lt;해시&gt;</code>로 복구할 수 있습니다.</p>
+        </details>
+        <details>
+          <summary>PR 리뷰 중에 main이 바뀌었어요. 어떻게 하죠?</summary>
+          <p class="answer">예제 2처럼 <code>origin/main</code>을 내 branch에 merge(또는 rebase)해 최신화한 뒤 push합니다. 리뷰가 시작된 PR이라면 merge 방식이 리뷰어의 변경 추적에 유리합니다.</p>
+        </details>
+        <details>
+          <summary>commit에 비밀번호를 올려 버렸어요.</summary>
+          <p class="answer">이력에서 지워도 이미 push했다면 유출된 것으로 보고 <strong>먼저 키·비밀번호를 폐기·교체</strong>하세요. 그다음 이력 정리(<code>git filter-repo</code> 등)는 별도로 진행합니다.</p>
+        </details>
+      </div>
+    </section>
+
+  </div>
+
+  <footer>Git 기본 개념 학습용 문서 &nbsp;|&nbsp; 작성일: 2026년 10월 12일</footer>
+</main>
+</body>
+</html>
