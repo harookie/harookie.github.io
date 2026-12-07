@@ -1,0 +1,410 @@
+---
+title: Jira 기본 개념 가이드
+---
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Jira 기본 개념 가이드</title>
+<style>
+  @import url('https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable.min.css');
+  :root {
+    --accent: #003876; --accent-2: #0b5cad; --accent-soft: #e8f0fa;
+    --ink: #17181a; --muted: #5a6068; --line: #e3e6ea; --bg: #ffffff; --bg-soft: #f5f7fa;
+    --warn: #b3261e; --warn-soft: #fdecea; --ok: #1f7a4d; --radius: 14px;
+    --maxw: 960px; --fs-body: 18px; --lh-body: 1.75;
+    --font: "Pretendard Variable", Pretendard, -apple-system, "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: var(--font); font-size: var(--fs-body); line-height: var(--lh-body); color: var(--ink); background: var(--bg-soft); word-break: keep-all; overflow-wrap: break-word; }
+  .sheet { max-width: var(--maxw); margin: 0 auto; background: var(--bg); padding: 0 0 56px; }
+  p { margin: 0 0 14px; }
+  code { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 0.88em; background: var(--bg-soft); border: 1px solid var(--line); border-radius: 6px; padding: 1px 6px; white-space: nowrap; }
+  pre { background: #10233f; color: #e6edf7; border-radius: var(--radius); padding: 16px 20px; overflow-x: auto; font-size: 15px; line-height: 1.6; margin: 14px 0 20px; }
+  pre code { background: none; border: none; padding: 0; color: inherit; white-space: pre; font-size: inherit; }
+  pre .c { color: #8fa6c4; }
+  .masthead { background: var(--accent); color: #fff; padding: 18px 32px; display: flex; align-items: center; gap: 12px; font-size: 15px; }
+  .masthead .emblem { width: 28px; height: 28px; border-radius: 50%; background: #fff; color: var(--accent); display: grid; place-items: center; font-weight: 800; font-size: 14px; }
+  .masthead .doctype { margin-left: auto; background: rgba(255,255,255,.16); padding: 4px 12px; border-radius: 999px; font-size: 13px; font-weight: 600; }
+  .title { padding: 40px 32px 8px; }
+  .title .kicker { color: var(--accent-2); font-weight: 700; font-size: 16px; margin-bottom: 8px; }
+  .title h1 { margin: 0 0 12px; font-size: 32px; line-height: 1.3; font-weight: 800; }
+  .title .sub { color: var(--muted); font-size: 17px; margin: 0; }
+  .body { padding: 8px 32px 0; }
+  .summary { border: 2px solid var(--accent); border-radius: var(--radius); overflow: hidden; margin: 24px 0 36px; }
+  .summary .head { background: var(--accent); color: #fff; padding: 12px 22px; font-weight: 700; }
+  .summary dl { margin: 0; display: grid; grid-template-columns: 132px 1fr; }
+  .summary dt, .summary dd { margin: 0; padding: 14px 22px; border-top: 1px solid var(--line); }
+  .summary dl > dt:first-of-type, .summary dl > dt:first-of-type + dd { border-top: none; }
+  .summary dt { background: var(--bg-soft); font-weight: 700; color: var(--accent); white-space: nowrap; }
+  section { margin: 0 0 42px; }
+  h2 { font-size: 23px; font-weight: 800; margin: 0 0 16px; padding-left: 16px; border-left: 6px solid var(--accent-2); line-height: 1.4; }
+  h2 .q { color: var(--accent-2); }
+  h3 { font-size: 19px; margin: 24px 0 8px; color: var(--accent); }
+  table { width: 100%; border-collapse: separate; border-spacing: 0; margin: 18px 0 24px; font-size: 16px; border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; }
+  th, td { padding: 12px 16px; text-align: left; border-bottom: 1px solid var(--line); vertical-align: top; }
+  tbody tr:last-child td { border-bottom: none; }
+  th { background: var(--accent-soft); color: var(--accent); font-size: 15px; }
+  tbody td:first-child { font-weight: 600; color: var(--accent); white-space: nowrap; }
+  dl.deflist { margin: 4px 0 22px; border: 1px solid var(--line); border-left: 5px solid var(--accent-2); border-radius: 0 var(--radius) var(--radius) 0; overflow: hidden; display: grid; grid-template-columns: max-content 1fr; }
+  dl.deflist > div { display: contents; }
+  dl.deflist dt { margin: 0; padding: 13px 18px; background: var(--bg-soft); font-weight: 700; color: var(--accent); border-top: 1px solid var(--line); white-space: nowrap; }
+  dl.deflist dd { margin: 0; padding: 13px 18px; border-top: 1px solid var(--line); }
+  dl.deflist > div:first-child dt, dl.deflist > div:first-child dd { border-top: none; }
+  .callout { border-radius: var(--radius); padding: 16px 20px 16px 52px; position: relative; margin: 18px 0; font-size: 16.5px; }
+  .callout::before { position: absolute; left: 18px; top: 16px; font-size: 20px; }
+  .callout.warn { background: var(--warn-soft); border: 1px solid #f3c6c1; }
+  .callout.warn::before { content: "⚠️"; }
+  .callout.warn .t { color: var(--warn); font-weight: 700; }
+  .callout.tip { background: #eef7f1; border: 1px solid #c8e6d4; }
+  .callout.tip::before { content: "💡"; }
+  .callout.tip .t { color: var(--ok); font-weight: 700; }
+  figure { margin: 16px 0 22px; border: 1px solid var(--line); border-radius: var(--radius); padding: 14px; background: var(--bg-soft); }
+  figure svg { width: 100%; height: auto; display: block; }
+  figcaption { font-size: 15px; color: var(--muted); margin-top: 8px; }
+  .cmp { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .faq { border-top: 2px solid var(--line); }
+  .faq details { border-bottom: 1px solid var(--line); padding: 4px 0; }
+  .faq summary { cursor: pointer; padding: 14px 8px; font-weight: 700; font-size: 17.5px; }
+  .faq .answer { padding: 0 8px 16px; }
+  footer { margin-top: 36px; padding: 22px 32px; border-top: 1px solid var(--line); color: var(--muted); font-size: 14px; }
+  @media (max-width: 640px) {
+    .title h1 { font-size: 26px; }
+    .summary dl { grid-template-columns: 1fr; }
+    .summary dt { border-top: 1px solid var(--line); }
+    .summary dl > dt:first-of-type + dd { border-top: 1px solid var(--line); }
+    .cmp { grid-template-columns: 1fr; }
+    table { display: block; overflow-x: auto; }
+    dl.deflist { grid-template-columns: 1fr; }
+    dl.deflist dt { white-space: normal; }
+    .body { padding: 8px 18px 0; }
+  }
+  @media print { body { background: #fff; } .callout, .summary, table, figure, pre { break-inside: avoid; } }
+  ol.steps { list-style: none; counter-reset: step; margin: 0 0 16px; padding: 0; }
+  ol.steps li { position: relative; padding: 0 0 20px 58px; border-left: 2px solid var(--line); margin-left: 17px; counter-increment: step; }
+  ol.steps li:last-child { border-left-color: transparent; padding-bottom: 0; }
+  ol.steps li::before { content: counter(step); position: absolute; left: -18px; top: -4px; width: 36px; height: 36px; background: var(--accent-2); color: #fff; border-radius: 50%; display: grid; place-items: center; font-size: 17px; font-weight: 800; box-shadow: 0 0 0 4px var(--bg); }
+  ol.steps .st { font-weight: 700; display: block; }
+  ol.steps .sd { color: var(--muted); font-size: 16px; }
+</style>
+</head>
+<body>
+<a href="/notes.html">← 개념 노트 목록</a>
+<main class="sheet">
+
+  <div class="masthead">
+    <span class="emblem" aria-hidden="true">J</span>
+    <span class="org">Jira 입문</span>
+    <span class="doctype">학습 가이드</span>
+  </div>
+
+  <div class="title">
+    <p class="kicker">개발 업무 관리 기초</p>
+    <h1>Jira 기본 개념과 사용 방법</h1>
+    <p class="sub">Jira는 "해야 할 일을 티켓(issue)으로 만들고, 상태를 옮기며 진행을 추적하는" 도구입니다. 개발자가 매일 하는 일은 결국 <strong>내 티켓을 보고, 상태를 옮기고, 코드와 연결하는 것</strong>입니다.</p>
+  </div>
+
+  <div class="body">
+
+    <div class="summary">
+      <div class="head">📋 한눈에 보기</div>
+      <dl>
+        <dt>Project</dt><dd>티켓을 담는 <strong>큰 상자</strong>. 팀·제품 단위. 고유한 키(예: <code>PAY</code>)를 가짐</dd>
+        <dt>Issue</dt><dd>일의 최소 단위인 <strong>티켓</strong>. <code>PAY-123</code>처럼 번호로 식별 (최신 Jira에서는 "Work item"으로 부르기도 함)</dd>
+        <dt>Workflow</dt><dd>티켓이 거치는 <strong>상태의 흐름</strong> (할 일 → 진행 중 → 리뷰 → 완료)</dd>
+        <dt>Board</dt><dd>티켓을 상태별 열에 카드로 보여 주는 <strong>화면</strong>. 카드를 끌어 상태 변경</dd>
+        <dt>Sprint</dt><dd>1~2주 단위의 <strong>개발 주기</strong>. 이번 주기에 할 티켓을 골라 담음 (Scrum)</dd>
+        <dt>JQL</dt><dd>티켓을 조건으로 검색하는 <strong>질의 언어</strong></dd>
+      </dl>
+    </div>
+
+    <div class="callout tip"><span class="t">먼저 알아 둘 점</span> &nbsp;Jira는 회사마다 <strong>상태 이름, 필수 입력 항목, 이슈 유형을 다르게 설정</strong>합니다. 이 문서는 가장 흔한 기본 구성을 설명하므로, 실제 화면과 다르면 팀의 설정이 다른 것입니다. 모르는 항목은 팀의 Jira 관리자나 동료에게 확인하세요.</div>
+
+    <!-- 1. 개념 -->
+    <section>
+      <h2><span class="q">개념</span> Jira의 구성 요소</h2>
+      <figure>
+        <svg viewBox="0 0 560 200" role="img" aria-label="Jira 계층 구조: Project 안에 Epic, Story, Sub-task">
+          <rect x="10" y="10" width="540" height="180" rx="14" fill="#f5f7fa" stroke="#003876" stroke-width="2"/>
+          <text x="26" y="34" font-size="15" font-weight="700" fill="#003876">Project (PAY)</text>
+          <rect x="30" y="48" width="500" height="132" rx="12" fill="#fff" stroke="#6b3fa0" stroke-width="2"/>
+          <text x="44" y="72" font-size="14" font-weight="700" fill="#6b3fa0">Epic · PAY-10 "주문 취소 기능"</text>
+          <rect x="50" y="84" width="220" height="86" rx="10" fill="#e9f7ee" stroke="#1f7a4d" stroke-width="2"/>
+          <text x="62" y="106" font-size="13" font-weight="700" fill="#1f7a4d">Story · PAY-11</text>
+          <text x="62" y="124" font-size="12" fill="#17181a">사용자는 주문을 취소할 수 있다</text>
+          <rect x="62" y="134" width="90" height="26" rx="6" fill="#fff" stroke="#5a6068"/><text x="107" y="152" font-size="11" fill="#17181a" text-anchor="middle">Sub-task API</text>
+          <rect x="162" y="134" width="90" height="26" rx="6" fill="#fff" stroke="#5a6068"/><text x="207" y="152" font-size="11" fill="#17181a" text-anchor="middle">Sub-task 테스트</text>
+          <rect x="290" y="84" width="110" height="86" rx="10" fill="#e9f7ee" stroke="#1f7a4d" stroke-width="2"/>
+          <text x="302" y="106" font-size="13" font-weight="700" fill="#1f7a4d">Story · PAY-12</text><text x="302" y="124" font-size="12" fill="#17181a">취소 알림 발송</text>
+          <rect x="418" y="84" width="100" height="86" rx="10" fill="#fdecea" stroke="#b3261e" stroke-width="2"/>
+          <text x="430" y="106" font-size="13" font-weight="700" fill="#b3261e">Bug · PAY-13</text><text x="430" y="124" font-size="12" fill="#17181a">환불 금액 오류</text>
+        </svg>
+        <figcaption>Project 안에 Epic(큰 목표) → Story/Task/Bug(작업) → Sub-task(쪼갠 단위)가 계층을 이룹니다.</figcaption>
+      </figure>
+
+      <h3>Issue 유형 (Issue Type)</h3>
+      <table>
+        <thead><tr><th>유형</th><th>의미</th><th>예</th></tr></thead>
+        <tbody>
+          <tr><td>Epic</td><td>여러 Story를 묶는 <strong>큰 목표</strong>. 몇 주~몇 달 걸림</td><td>주문 취소 기능</td></tr>
+          <tr><td>Story</td><td>사용자 관점의 <strong>기능 한 조각</strong>. 한 스프린트 안에 끝낼 크기</td><td>사용자는 결제 전 주문을 취소할 수 있다</td></tr>
+          <tr><td>Task</td><td>사용자 가치와 직접 무관한 <strong>기술·운영 작업</strong></td><td>DB 인덱스 추가, 라이브러리 업그레이드</td></tr>
+          <tr><td>Bug</td><td><strong>결함</strong>. 기대 동작과 실제 동작이 다름</td><td>환불 금액이 소수점에서 틀림</td></tr>
+          <tr><td>Sub-task</td><td>Story/Task를 쪼갠 <strong>세부 단위</strong>. 담당자를 따로 둘 수 있음</td><td>API 구현, 테스트 작성</td></tr>
+        </tbody>
+      </table>
+
+      <h3>Issue의 주요 필드</h3>
+      <dl class="deflist">
+        <div><dt>Issue Key</dt><dd>고유 번호 <code>PAY-123</code>. 코드·PR·대화에서 티켓을 가리키는 <strong>공통 주소</strong>.</dd></div>
+        <div><dt>Summary</dt><dd>제목. 한 줄로 "무엇을 하는가"가 드러나게.</dd></div>
+        <div><dt>Description</dt><dd>배경, 요구사항, 재현 방법, 완료 조건(Acceptance Criteria)을 적는 본문.</dd></div>
+        <div><dt>Assignee</dt><dd>지금 이 티켓을 <strong>책임지고 처리하는 사람</strong>.</dd></div>
+        <div><dt>Reporter</dt><dd>티켓을 만든 사람.</dd></div>
+        <div><dt>Status</dt><dd>현재 상태(To Do, In Progress …). 워크플로우가 정함.</dd></div>
+        <div><dt>Priority</dt><dd>우선순위(Highest ~ Lowest). 긴급도를 나타냄.</dd></div>
+        <div><dt>Story Points</dt><dd>작업 크기의 상대 추정치(1, 2, 3, 5, 8 …). 시간이 아니라 <strong>복잡도·불확실성</strong>의 척도.</dd></div>
+        <div><dt>Sprint</dt><dd>이 티켓이 속한 스프린트.</dd></div>
+        <div><dt>Epic Link / Parent</dt><dd>이 티켓이 속한 Epic(상위 항목).</dd></div>
+        <div><dt>Labels</dt><dd>자유 태그. 검색·분류용 (<code>backend</code>, <code>tech-debt</code>).</dd></div>
+        <div><dt>Components</dt><dd>프로젝트 내 모듈 분류 (예: API, Batch, Web).</dd></div>
+        <div><dt>Fix Version</dt><dd>이 티켓이 <strong>어느 릴리스에 포함되는지</strong> (예: 1.4.0).</dd></div>
+        <div><dt>Affects Version</dt><dd>버그가 발견된 버전.</dd></div>
+        <div><dt>Due Date</dt><dd>마감일(선택).</dd></div>
+        <div><dt>Linked Issues</dt><dd>티켓 간 관계: <em>blocks / is blocked by</em>(선행·후행), <em>relates to</em>(관련), <em>duplicates</em>(중복).</dd></div>
+        <div><dt>Watchers</dt><dd>변경 알림을 받는 구독자. 댓글에서 <code>@이름</code>으로 멘션하면 해당 사람에게 알림.</dd></div>
+      </dl>
+    </section>
+
+    <!-- 2. 워크플로우 -->
+    <section>
+      <h2><span class="q">워크플로우</span> 상태와 전환</h2>
+      <p>워크플로우는 티켓이 거칠 상태와, 상태 사이를 오가는 <strong>전환(Transition)</strong>의 규칙입니다. 기본 형태는 아래와 같습니다.</p>
+      <figure>
+        <svg viewBox="0 0 560 120" role="img" aria-label="워크플로우: To Do, In Progress, In Review, Done">
+          <defs><marker id="ar" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#0b5cad"/></marker></defs>
+          <g font-size="14" font-weight="700" text-anchor="middle">
+            <rect x="10" y="35" width="110" height="44" rx="8" fill="#e3e6ea" stroke="#5a6068" stroke-width="2"/><text x="65" y="63" fill="#17181a">To Do</text>
+            <rect x="160" y="35" width="120" height="44" rx="8" fill="#e8f0fa" stroke="#0b5cad" stroke-width="2"/><text x="220" y="63" fill="#003876">In Progress</text>
+            <rect x="320" y="35" width="110" height="44" rx="8" fill="#fff3cd" stroke="#b58100" stroke-width="2"/><text x="375" y="63" fill="#7a5600">In Review</text>
+            <rect x="470" y="35" width="80" height="44" rx="8" fill="#e9f7ee" stroke="#1f7a4d" stroke-width="2"/><text x="510" y="63" fill="#1f7a4d">Done</text>
+          </g>
+          <g stroke="#0b5cad" stroke-width="2" marker-end="url(#ar)"><line x1="120" y1="57" x2="158" y2="57"/><line x1="280" y1="57" x2="318" y2="57"/><line x1="430" y1="57" x2="468" y2="57"/></g>
+          <path d="M375 79 C 375 112 230 112 225 81" fill="none" stroke="#b3261e" stroke-width="2" stroke-dasharray="5 4" marker-end="url(#ar)"/>
+          <text x="300" y="106" font-size="12" fill="#b3261e" text-anchor="middle">수정 요청 (되돌림)</text>
+        </svg>
+        <figcaption>실선: 정상 진행. 점선: 리뷰에서 수정 요청이 나와 되돌아가는 경로.</figcaption>
+      </figure>
+      <table>
+        <thead><tr><th>상태</th><th>의미</th><th>누가·언제 옮기나</th></tr></thead>
+        <tbody>
+          <tr><td>To Do</td><td>아직 시작하지 않음</td><td>티켓 생성 시 기본값</td></tr>
+          <tr><td>In Progress</td><td>작업 중</td><td>담당자가 <strong>코딩을 시작할 때</strong></td></tr>
+          <tr><td>In Review</td><td>PR 리뷰·검토 대기</td><td>담당자가 <strong>PR을 올린 때</strong></td></tr>
+          <tr><td>Done</td><td>완료 조건 충족</td><td>merge·배포·확인이 끝난 때 (팀 기준에 따름)</td></tr>
+        </tbody>
+      </table>
+      <div class="callout warn"><span class="t">상태는 현실과 맞춰 두세요</span> &nbsp;코딩을 시작했는데 To Do로 남아 있거나, 이미 merge됐는데 In Review로 남아 있으면 보드가 거짓 정보를 보여 줍니다. 상태 갱신은 팀 전체의 일정 판단에 쓰이는 기본 신호입니다.</div>
+    </section>
+
+    <!-- 3. 보드 -->
+    <section>
+      <h2><span class="q">화면</span> Backlog, Board, Sprint</h2>
+      <dl class="deflist">
+        <div><dt>Backlog</dt><dd>앞으로 할 티켓을 우선순위 순으로 쌓아 둔 <strong>대기 목록</strong>. 위쪽일수록 먼저 할 일. 여기서 티켓을 끌어 스프린트에 담음.</dd></div>
+        <div><dt>Scrum Board</dt><dd><strong>현재 스프린트</strong>의 티켓만 상태 열별로 표시. 스프린트가 끝나면 보드가 비워짐.</dd></div>
+        <div><dt>Kanban Board</dt><dd>스프린트 없이 <strong>계속 흐르는</strong> 작업을 표시. 열마다 진행 중 개수 상한(WIP limit)을 둘 수 있음.</dd></div>
+        <div><dt>Timeline</dt><dd>Epic을 간트 차트처럼 날짜 축에 배치해 로드맵을 보는 화면.</dd></div>
+        <div><dt>Dashboard</dt><dd>저장한 검색 결과를 차트·목록 위젯으로 모아 보는 화면.</dd></div>
+      </dl>
+
+      <h3>Scrum 한 사이클</h3>
+      <ol class="steps" style="list-style:none;counter-reset:step;margin:0;padding:0">
+        <li><span class="st">Backlog 정리 (Refinement)</span><span class="sd">티켓을 구체화하고 크기(Story Point)를 추정, 우선순위 순으로 정렬합니다.</span></li>
+        <li><span class="st">Sprint Planning</span><span class="sd">팀 처리량(velocity)을 보고 이번 스프린트에 할 티켓을 골라 스프린트에 담고, <strong>Start sprint</strong>를 누릅니다.</span></li>
+        <li><span class="st">개발 + Daily Standup</span><span class="sd">매일 짧게: 어제 한 일, 오늘 할 일, 막힌 점. 보드를 보며 진행합니다.</span></li>
+        <li><span class="st">Sprint Review</span><span class="sd">완성된 결과를 이해관계자에게 시연하고 피드백을 받습니다.</span></li>
+        <li><span class="st">Retrospective → Complete sprint</span><span class="sd">잘한 점·개선점을 돌아보고 스프린트를 종료합니다. 못 끝낸 티켓은 다음 스프린트나 Backlog로 이동합니다.</span></li>
+      </ol>
+    </section>
+
+    <!-- 4. 사용법 -->
+    <section>
+      <h2><span class="q">사용법</span> 매일 하는 작업</h2>
+
+      <h3>1) 티켓 만들기</h3>
+      <ol class="steps" style="list-style:none;counter-reset:step;margin:0;padding:0">
+        <li><span class="st">상단의 <strong>만들기(Create)</strong> 클릭</span><span class="sd">단축키 <code>c</code>로도 열 수 있습니다.</span></li>
+        <li><span class="st">Project와 Issue Type 선택</span><span class="sd">Story / Task / Bug 중 성격에 맞는 것을 고릅니다.</span></li>
+        <li><span class="st">Summary와 Description 작성</span><span class="sd">아래 "좋은 티켓" 기준을 따릅니다.</span></li>
+        <li><span class="st">Assignee, Priority, Epic, Sprint 지정 후 Create</span><span class="sd">담당자를 모르면 비워 두고 Backlog에 둡니다.</span></li>
+      </ol>
+
+      <h3>좋은 Story의 모양</h3>
+      <pre><code>[Summary]
+결제 전 주문을 사용자가 직접 취소할 수 있다
+
+[Description]
+■ 배경
+고객센터로 오는 "결제 전 취소" 문의가 월 300건. 직접 취소를 제공해 문의를 줄인다.
+
+■ 요구사항
+- 주문 상세 화면에 [주문 취소] 버튼 노출 (상태가 PENDING일 때만)
+- 취소 시 재고를 복원하고 취소 알림을 발송한다
+
+■ 완료 조건 (Acceptance Criteria)
+- [ ] PENDING 주문은 취소되고 상태가 CANCELED로 바뀐다
+- [ ] PAID 이후 주문은 취소 버튼이 보이지 않는다
+- [ ] 취소 시 재고가 주문 수량만큼 복원된다
+- [ ] 단위 테스트와 API 테스트가 통과한다</code></pre>
+      <div class="callout tip"><span class="t">핵심</span> &nbsp;<strong>완료 조건(Acceptance Criteria)</strong>이 있어야 "끝났다"를 모두가 같은 기준으로 판단합니다. 없으면 리뷰·QA 단계에서 의견이 갈립니다.</div>
+
+      <h3>좋은 Bug 티켓의 모양</h3>
+      <pre><code>[Summary]
+환불 금액이 소수점 이하에서 1원 틀리게 계산됨
+
+[Description]
+■ 재현 방법
+1. 상품 3,333원 × 3개 주문 후 결제
+2. 전액 환불 요청
+■ 기대 결과  환불 금액 9,999원
+■ 실제 결과  환불 금액 10,000원
+■ 환경  운영(prod), v1.4.0, 2026-10-10 14:20 발생
+■ 첨부  로그 / 스크린샷</code></pre>
+      <p>재현 방법·기대 결과·실제 결과·환경 네 가지가 있으면 받는 사람이 되묻지 않고 바로 시작할 수 있습니다.</p>
+
+      <h3>2) 티켓 처리 흐름 (개발자 관점)</h3>
+      <ol class="steps" style="list-style:none;counter-reset:step;margin:0;padding:0">
+        <li><span class="st">보드에서 내 티켓을 고른다</span><span class="sd">Assignee가 나이고 To Do인 카드. 위쪽일수록 우선순위가 높습니다.</span></li>
+        <li><span class="st">상태를 In Progress로 옮긴다</span><span class="sd">카드를 끌거나 티켓 상세의 상태 버튼을 누릅니다.</span></li>
+        <li><span class="st">티켓 키로 branch를 만든다</span><span class="sd"><code>git switch -c feature/PAY-123-order-cancel</code></span></li>
+        <li><span class="st">commit·PR 제목에 티켓 키를 넣는다</span><span class="sd"><code>PAY-123 feat: 주문 취소 서비스 추가</code> — Jira 티켓에 commit·PR이 자동으로 연결됩니다.</span></li>
+        <li><span class="st">PR을 올리고 In Review로 옮긴다</span><span class="sd">티켓 댓글에 PR 링크와 확인 방법을 적어 두면 리뷰어·QA가 편합니다.</span></li>
+        <li><span class="st">merge·확인 후 Done으로 옮긴다</span><span class="sd">완료 조건을 하나씩 확인하고, 필요하면 결과를 댓글로 남깁니다.</span></li>
+      </ol>
+
+      <h3>3) 막혔을 때</h3>
+      <ul style="margin:0 0 14px;padding-left:22px">
+        <li><strong>다른 티켓이 선행되어야 할 때</strong> — Link → <em>is blocked by</em>로 연결하고, 댓글에 이유를 적습니다. (팀에 <code>Flagged</code> 기능이 있으면 깃발도 사용)</li>
+        <li><strong>요구사항이 불명확할 때</strong> — 티켓 댓글에서 <code>@담당자</code>를 멘션해 질문합니다. 대화가 티켓에 남아 나중에 근거가 됩니다.</li>
+        <li><strong>범위가 너무 클 때</strong> — Sub-task로 쪼개거나, 일부를 새 티켓으로 분리해 연결합니다.</li>
+        <li><strong>작업 중 별개 문제를 발견했을 때</strong> — 현재 티켓에 끼워 넣지 말고 새 티켓을 만들어 <em>relates to</em>로 연결합니다.</li>
+      </ul>
+    </section>
+
+    <!-- 5. Git 연동 -->
+    <section>
+      <h2><span class="q">연동</span> Git과 Jira 함께 쓰기</h2>
+      <p>GitHub·GitLab·Bitbucket을 Jira에 연결해 두면(관리자가 설정), <strong>이름에 티켓 키가 들어간 branch·commit·PR</strong>이 해당 티켓의 <em>Development</em> 패널에 자동으로 모입니다.</p>
+      <table>
+        <thead><tr><th>대상</th><th>규칙</th><th>예</th></tr></thead>
+        <tbody>
+          <tr><td>branch</td><td>이름에 티켓 키 포함</td><td><code>feature/PAY-123-order-cancel</code></td></tr>
+          <tr><td>commit</td><td>메시지 앞이나 뒤에 키 포함</td><td><code>PAY-123 feat: 주문 취소 서비스 추가</code></td></tr>
+          <tr><td>PR 제목</td><td>키로 시작</td><td><code>PAY-123 주문 취소 API</code></td></tr>
+        </tbody>
+      </table>
+      <p>이렇게 하면 티켓 화면에서 "이 작업의 branch·commit·PR·빌드 상태"를 한 곳에서 봅니다. 반대로 코드 이력(<code>git log</code>)에서도 키를 보고 "왜 바꿨는지"를 티켓에서 찾을 수 있습니다. (Git 쪽 용어는 <code>git-basics.html</code> 참고)</p>
+
+      <h3>Smart Commits (선택 기능)</h3>
+      <p>활성화된 환경에서는 commit 메시지로 Jira를 직접 조작할 수 있습니다.</p>
+      <pre><code>PAY-123 #comment 취소 API 구현 완료 #time 2h 30m
+PAY-123 #in-review                 <span class="c"># 워크플로우 전환 이름(공백은 하이픈)</span></code></pre>
+      <div class="callout warn"><span class="t">주의</span> &nbsp;Smart Commits는 설정·권한에 따라 동작하지 않을 수 있고, 전환 이름이 틀리면 조용히 무시됩니다. 처음에는 상태를 직접 옮기는 편이 안전합니다.</div>
+    </section>
+
+    <!-- 6. JQL -->
+    <section>
+      <h2><span class="q">검색</span> JQL과 필터</h2>
+      <p>상단 <strong>Filters → Advanced issue search</strong>에서 JQL로 검색합니다. 구조는 <code>필드 연산자 값</code>을 <code>AND</code>·<code>OR</code>로 잇고, 끝에 <code>ORDER BY</code>를 붙입니다.</p>
+      <table>
+        <thead><tr><th>목적</th><th>JQL</th></tr></thead>
+        <tbody>
+          <tr><td>내 미완료 티켓</td><td><code>assignee = currentUser() AND resolution = Unresolved ORDER BY priority DESC</code></td></tr>
+          <tr><td>현재 스프린트 티켓</td><td><code>project = PAY AND sprint in openSprints()</code></td></tr>
+          <tr><td>긴급 미해결 버그</td><td><code>project = PAY AND issuetype = Bug AND priority in (Highest, High) AND statusCategory != Done</code></td></tr>
+          <tr><td>최근 7일 생성</td><td><code>project = PAY AND created &gt;= -7d</code></td></tr>
+          <tr><td>이번 주 완료</td><td><code>project = PAY AND status changed to Done during (startOfWeek(), now())</code></td></tr>
+          <tr><td>담당자 없는 티켓</td><td><code>project = PAY AND assignee is EMPTY</code></td></tr>
+          <tr><td>특정 릴리스 포함</td><td><code>project = PAY AND fixVersion = "1.4.0"</code></td></tr>
+          <tr><td>제목·본문 텍스트</td><td><code>project = PAY AND text ~ "환불"</code></td></tr>
+        </tbody>
+      </table>
+      <p>자주 쓰는 검색은 <strong>Save as</strong>로 필터로 저장하고, 필터를 Dashboard 위젯이나 Board의 기준으로 재사용합니다. 필터를 공유하면 팀 전체가 같은 목록을 봅니다.</p>
+      <div class="callout tip"><span class="t">요령</span> &nbsp;<code>status != Done</code>보다 <code>statusCategory != Done</code>이 안전합니다. 팀마다 "Closed", "Released" 같은 완료 상태 이름이 달라도 카테고리로 묶여 있기 때문입니다.</div>
+    </section>
+
+    <!-- 7. 용어 -->
+    <section>
+      <h2><span class="q">용어</span> 자주 듣는 말</h2>
+      <table>
+        <thead><tr><th>용어</th><th>설명</th></tr></thead>
+        <tbody>
+          <tr><td>Acceptance Criteria</td><td>완료 조건. 이것을 모두 만족하면 티켓이 끝났다고 보는 기준</td></tr>
+          <tr><td>Definition of Done</td><td>팀 공통의 "완료" 기준 (코드 리뷰·테스트 통과·문서 갱신 등). 모든 티켓에 적용</td></tr>
+          <tr><td>Story Point</td><td>작업 크기의 상대 추정치. 시간(h)이 아님</td></tr>
+          <tr><td>Velocity</td><td>스프린트당 팀이 완료한 Story Point 합. 다음 스프린트 계획의 기준</td></tr>
+          <tr><td>Burndown Chart</td><td>스프린트 남은 작업량이 시간에 따라 줄어드는 그래프. 일정이 순항 중인지 확인</td></tr>
+          <tr><td>Carry-over</td><td>스프린트 안에 못 끝내 다음 스프린트로 넘어간 티켓</td></tr>
+          <tr><td>Blocker</td><td>다른 작업의 진행을 막는 티켓·문제</td></tr>
+          <tr><td>Spike</td><td>구현이 아니라 <strong>조사·검증</strong>을 위한 시간 제한 티켓</td></tr>
+          <tr><td>Tech Debt</td><td>당장 동작은 하지만 나중에 비용이 드는 설계·코드 문제. 별도 티켓으로 관리</td></tr>
+          <tr><td>Hotfix</td><td>운영 장애를 막기 위한 긴급 수정. 보통 스프린트 밖에서 우선 처리</td></tr>
+          <tr><td>Release / Version</td><td>배포 단위. Fix Version으로 티켓을 묶어 릴리스 노트를 자동 생성</td></tr>
+          <tr><td>Resolution</td><td>티켓이 닫힌 이유(Done, Won't Do, Duplicate …). 미해결은 Unresolved</td></tr>
+          <tr><td>Automation</td><td>"PR이 merge되면 Done으로 전환" 같은 규칙을 코드 없이 설정하는 기능</td></tr>
+          <tr><td>Role / Permission</td><td>역할(Admin, Developer, Viewer)별 권한. 못 하는 동작이 있으면 권한 문제일 수 있음</td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <!-- 8. 습관 -->
+    <section>
+      <h2><span class="q">습관</span> 개발자 체크리스트</h2>
+      <table>
+        <thead><tr><th>시점</th><th>할 일</th></tr></thead>
+        <tbody>
+          <tr><td>아침</td><td>보드에서 내 티켓과 어제 달린 댓글·멘션 확인. 오늘 할 티켓을 In Progress로</td></tr>
+          <tr><td>착수 전</td><td>Description과 완료 조건을 읽고 모호한 점은 <strong>코딩 전에</strong> 질문</td></tr>
+          <tr><td>작업 중</td><td>branch·commit에 티켓 키 포함, 범위가 바뀌면 티켓에 기록, 별개 문제는 새 티켓</td></tr>
+          <tr><td>PR 때</td><td>PR 제목에 키, 티켓에 PR 링크, 상태를 In Review로</td></tr>
+          <tr><td>완료 시</td><td>완료 조건 확인, 상태를 Done으로, 필요하면 결과·배포 정보를 댓글로</td></tr>
+          <tr><td>퇴근 전</td><td>진행 중 티켓의 상태가 현실과 맞는지, 막힌 일이 있으면 댓글·멘션으로 공유</td></tr>
+        </tbody>
+      </table>
+      <div class="callout tip"><span class="t">원칙</span> &nbsp;<strong>Jira에 없는 일은 일어나지 않은 일</strong>처럼 취급되기 쉽습니다. 구두로 정한 변경도 티켓 댓글에 한 줄 남기면 나중에 근거가 됩니다.</div>
+    </section>
+
+    <section>
+      <h2>자주 묻는 질문</h2>
+      <div class="faq">
+        <details open>
+          <summary>Story와 Task는 어떻게 구분하나요?</summary>
+          <p class="answer">사용자(또는 비즈니스) 관점의 가치가 있으면 Story, 내부 기술 작업(리팩터링·인프라·업그레이드)이면 Task입니다. 팀이 정한 기준이 있으면 그것을 따르세요.</p>
+        </details>
+        <details>
+          <summary>티켓이 너무 커서 한 스프린트에 못 끝낼 것 같아요.</summary>
+          <p class="answer">Sub-task나 별도 Story로 쪼개세요. 보통 5~8 Story Point를 넘으면 쪼개기를 검토합니다. 쪼갠 단위마다 완료 조건이 있어야 합니다.</p>
+        </details>
+        <details>
+          <summary>상태 전환 버튼이 안 보이거나 필수 입력 오류가 나요.</summary>
+          <p class="answer">워크플로우가 현재 상태에서 허용하지 않는 전환이거나, 전환 시 필수 필드(예: Fix Version, Resolution)가 비어 있는 경우입니다. 안내되는 필드를 채우거나, 권한 문제라면 관리자에게 문의하세요.</p>
+        </details>
+        <details>
+          <summary>스프린트 중간에 급한 티켓이 들어오면?</summary>
+          <p class="answer">스프린트에 추가하되, 팀 용량이 한정되므로 <strong>같은 크기의 티켓 하나를 빼는 것</strong>이 원칙입니다. 합의 없이 계속 추가하면 스프린트가 항상 실패합니다.</p>
+        </details>
+        <details>
+          <summary>티켓을 잘못 만들었어요.</summary>
+          <p class="answer">삭제보다 <strong>닫기</strong>를 권장합니다(Resolution: Won't Do 또는 Duplicate). 이력이 남고, 삭제 권한은 보통 관리자에게만 있습니다. Issue Type은 <em>… → Move</em>로 변경할 수 있습니다.</p>
+        </details>
+      </div>
+    </section>
+
+  </div>
+
+  <footer>Jira 기본 개념 학습용 문서 &nbsp;|&nbsp; 작성일: 2026년 10월 12일 &nbsp;|&nbsp; 화면·용어는 Jira 버전과 회사 설정에 따라 다를 수 있습니다.</footer>
+</main>
+</body>
+</html>
