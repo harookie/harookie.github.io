@@ -1,0 +1,632 @@
+---
+title: firewalld 정리
+---
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>firewalld 정리</title>
+<style>
+:root{
+  --bg:#f7f7f5;--panel:#ffffff;--text:#1f2328;--muted:#5d6670;--line:#e2e4e8;
+  --accent:#b4441b;--accent-soft:#fbeee8;--code-bg:#1e2228;--code-text:#e6e6e6;
+  --ok:#1a7f37;--warn:#9a6700;--warn-soft:#fff8e5;--info-soft:#eef4fb;--info:#0b5cad;
+}
+@media (prefers-color-scheme:dark){
+  :root{--bg:#15171a;--panel:#1d2024;--text:#e4e6e9;--muted:#9aa3ad;--line:#2e3338;
+  --accent:#ef8a5f;--accent-soft:#3a2219;--code-bg:#0f1114;--code-text:#e6e6e6;
+  --ok:#4ac26b;--warn:#d4a72c;--warn-soft:#2d2611;--info-soft:#14243a;--info:#79b4f2;}
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:16px}
+body{margin:0;background:var(--bg);color:var(--text);
+  font-family:"Pretendard","Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",system-ui,sans-serif;
+  font-size:15px;line-height:1.7}
+.layout{display:grid;grid-template-columns:260px 1fr;max-width:1280px;margin:0 auto}
+nav{position:sticky;top:0;height:100vh;overflow-y:auto;padding:28px 18px;border-right:1px solid var(--line)}
+nav .brand{font-weight:800;font-size:18px;margin-bottom:4px}
+nav .sub{color:var(--muted);font-size:12px;margin-bottom:16px}
+nav input{width:100%;padding:8px 10px;border:1px solid var(--line);border-radius:6px;background:var(--panel);color:var(--text);font-size:13px;margin-bottom:14px}
+nav ol{list-style:none;padding:0;margin:0;counter-reset:toc}
+nav li{counter-increment:toc}
+nav a{display:block;padding:5px 8px;border-radius:5px;color:var(--muted);text-decoration:none;font-size:13.5px}
+nav a::before{content:counter(toc,decimal-leading-zero) "  ";font-family:ui-monospace,monospace;font-size:11px;opacity:.6}
+nav a:hover,nav a.active{background:var(--accent-soft);color:var(--accent)}
+main{padding:36px 48px 120px;min-width:0}
+header.hero{border-bottom:3px solid var(--text);padding-bottom:18px;margin-bottom:28px}
+header.hero h1{font-size:34px;margin:0 0 6px;letter-spacing:-.5px}
+header.hero p{margin:0;color:var(--muted)}
+section{margin:0 0 44px}
+h2{font-size:23px;margin:0 0 14px;padding-top:6px;border-top:1px solid var(--line)}
+h2 .num{font-family:ui-monospace,monospace;color:var(--accent);font-size:15px;margin-right:8px}
+h3{font-size:17px;margin:22px 0 8px}
+p{margin:8px 0}
+code{font-family:"JetBrains Mono",ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:.88em;background:var(--accent-soft);color:var(--accent);padding:1px 5px;border-radius:4px}
+pre{position:relative;background:var(--code-bg);color:var(--code-text);padding:14px 16px;border-radius:8px;overflow-x:auto;font-size:13px;line-height:1.6;margin:10px 0}
+pre code{background:none;color:inherit;padding:0;font-size:inherit}
+pre .c{color:#7f8b97}
+pre button{position:absolute;top:8px;right:8px;background:#2f353d;color:#cfd5db;border:0;border-radius:4px;font-size:11px;padding:3px 8px;cursor:pointer;opacity:.75}
+pre button:hover{opacity:1}
+table{width:100%;border-collapse:collapse;margin:10px 0;font-size:14px;background:var(--panel)}
+th,td{border:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top}
+th{background:var(--accent-soft);font-weight:700;white-space:nowrap}
+td code{white-space:nowrap}
+.callout{border-left:4px solid var(--info);background:var(--info-soft);padding:10px 14px;border-radius:0 6px 6px 0;margin:12px 0}
+.callout.warn{border-color:var(--warn);background:var(--warn-soft)}
+.callout b{display:block;margin-bottom:2px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin:12px 0}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:12px 14px}
+.card .t{font-weight:700;margin-bottom:4px}
+.card .t code{font-size:.95em}
+.card p{margin:0;color:var(--muted);font-size:13.5px}
+.flow svg{width:100%;height:auto;max-width:900px;display:block;margin:10px 0}
+.flow text{font-family:inherit}
+.hidden{display:none}
+@media (max-width:900px){.layout{grid-template-columns:1fr}nav{position:static;height:auto;border-right:0;border-bottom:1px solid var(--line)}main{padding:24px 18px 80px}}
+@media print{nav{display:none}.layout{display:block}pre button{display:none}}
+.back{display:block;max-width:1280px;margin:0 auto;padding:10px 18px;font-size:13.5px;color:var(--accent);text-decoration:none;border-bottom:1px solid var(--line)}
+</style>
+</head>
+<body>
+<a class="back" href="/notes.html">← 개념 노트 목록</a>
+<div class="layout">
+<nav>
+  <div class="brand">firewalld 정리</div>
+  <div class="sub">RHEL / Rocky Linux 8 기준</div>
+  <input id="q" type="search" placeholder="섹션 검색 (예: rich, zone)">
+  <ol id="toc">
+    <li><a href="#overview">개요와 구조</a></li>
+    <li><a href="#runtime">Runtime vs Permanent</a></li>
+    <li><a href="#zone">Zone</a></li>
+    <li><a href="#zone-select">Zone 결정 순서</a></li>
+    <li><a href="#target">Target</a></li>
+    <li><a href="#service">Service · Port · Protocol</a></li>
+    <li><a href="#nat">Masquerade · Port Forward</a></li>
+    <li><a href="#rich">Rich Rule</a></li>
+    <li><a href="#policy">Policy (zone 간 트래픽)</a></li>
+    <li><a href="#ipset">IPSet</a></li>
+    <li><a href="#icmp">ICMP 제어</a></li>
+    <li><a href="#direct">Direct Rule</a></li>
+    <li><a href="#logging">로깅 · Panic · Lockdown</a></li>
+    <li><a href="#files">설정 파일 위치</a></li>
+    <li><a href="#nm">NetworkManager 연동</a></li>
+    <li><a href="#docker">Docker와 함께 쓰기</a></li>
+    <li><a href="#cheat">명령어 치트시트</a></li>
+    <li><a href="#trouble">점검 · 트러블슈팅</a></li>
+    <li><a href="#glossary">용어 사전</a></li>
+  </ol>
+</nav>
+
+<main>
+<header class="hero">
+  <h1>firewalld 개념 · 용어 · 사용법</h1>
+  <p>zone 기반 동적 방화벽 관리자 firewalld를 운영 관점에서 정리한 문서입니다. 예시는 Rocky Linux 8 (firewalld 0.9.x, nftables 백엔드)를 기준으로 합니다.</p>
+</header>
+
+<!-- 1 -->
+<section id="overview" data-k="개요 구조 nftables iptables dbus 백엔드 firewall-cmd">
+<h2><span class="num">01</span>개요와 구조</h2>
+<p>firewalld는 직접 패킷을 거르지 않습니다. 사용자가 정의한 정책(zone, service, rule)을 커널의 <b>netfilter</b> 규칙으로 변환해 주는 <b>관리 데몬</b>입니다. 규칙을 바꿀 때 전체를 다시 적재하지 않고 변경분만 반영하므로 기존 연결이 끊기지 않습니다.</p>
+<div class="grid">
+  <div class="card"><div class="t">firewall-cmd</div><p>CLI 클라이언트. D-Bus를 통해 firewalld 데몬에 요청합니다.</p></div>
+  <div class="card"><div class="t">firewalld (데몬)</div><p>설정(XML)을 읽어 규칙을 생성하고 런타임 상태를 보관합니다.</p></div>
+  <div class="card"><div class="t">백엔드</div><p>RHEL/Rocky 8부터 기본 <code>nftables</code>. <code>/etc/firewalld/firewalld.conf</code>의 <code>FirewallBackend</code>로 지정합니다.</p></div>
+  <div class="card"><div class="t">netfilter (커널)</div><p>실제 패킷 처리. nft 테이블 <code>inet firewalld</code>, <code>ip firewalld</code>에 규칙이 생성됩니다.</p></div>
+</div>
+<pre><code>firewall-cmd / firewall-config / cockpit
+        │  (D-Bus)
+        ▼
+   firewalld 데몬  ── XML 설정 (/usr/lib/firewalld, /etc/firewalld)
+        │
+        ▼
+   nftables (inet firewalld 테이블)  ──►  커널 netfilter</code></pre>
+<div class="callout warn"><b>iptables 서비스와 동시 사용 금지</b><code>iptables-services</code>와 firewalld를 함께 켜면 규칙이 서로 덮어써집니다. 둘 중 하나만 사용하세요. (Docker처럼 자체적으로 iptables 규칙을 넣는 프로그램은 별개이며 <a href="#docker">16장</a> 참고)</div>
+<pre><code>systemctl enable --now firewalld
+firewall-cmd --state          <span class="c"># running</span>
+firewall-cmd --version</code></pre>
+</section>
+
+<!-- 2 -->
+<section id="runtime" data-k="runtime permanent reload 영구 임시 runtime-to-permanent timeout">
+<h2><span class="num">02</span>Runtime vs Permanent</h2>
+<p>firewalld 설정은 두 가지 상태를 가집니다. 이 구분을 놓치면 "재부팅하니 규칙이 사라졌다" 또는 "설정했는데 적용이 안 된다" 같은 문제가 생깁니다.</p>
+<table>
+<tr><th>구분</th><th>Runtime</th><th>Permanent</th></tr>
+<tr><td>옵션</td><td>(기본, 옵션 없음)</td><td><code>--permanent</code></td></tr>
+<tr><td>즉시 적용</td><td>예</td><td>아니오 (<code>--reload</code> 필요)</td></tr>
+<tr><td>재부팅/reload 후</td><td>사라짐</td><td>유지 (XML 파일로 저장)</td></tr>
+<tr><td>저장 위치</td><td>메모리</td><td><code>/etc/firewalld/</code></td></tr>
+</table>
+<h3>권장 작업 패턴</h3>
+<pre><code><span class="c"># 방법 A: 영구 설정 후 reload</span>
+firewall-cmd --permanent --zone=public --add-service=https
+firewall-cmd --reload
+
+<span class="c"># 방법 B: 런타임에서 먼저 시험 → 문제 없으면 영구 저장</span>
+firewall-cmd --zone=public --add-port=8443/tcp
+firewall-cmd --runtime-to-permanent
+
+<span class="c"># 방법 C: 일정 시간만 열기 (원격 작업 시 안전장치)</span>
+firewall-cmd --zone=public --add-service=ssh --timeout=10m</code></pre>
+<table>
+<tr><th>명령</th><th>동작</th></tr>
+<tr><td><code>--reload</code></td><td>permanent 설정을 다시 적재. 기존 연결(conntrack)은 유지</td></tr>
+<tr><td><code>--complete-reload</code></td><td>모듈까지 다시 적재. 기존 연결이 끊길 수 있음 (비상용)</td></tr>
+<tr><td><code>--runtime-to-permanent</code></td><td>현재 런타임 상태 전체를 영구 설정으로 저장</td></tr>
+<tr><td><code>--check-config</code></td><td>영구 설정 XML 문법 검사</td></tr>
+</table>
+</section>
+
+<!-- 3 -->
+<section id="zone" data-k="zone 존 public internal trusted drop block dmz external home work">
+<h2><span class="num">03</span>Zone</h2>
+<p><b>Zone</b>은 "이 네트워크를 얼마나 신뢰하는가"를 나타내는 규칙 묶음입니다. 인터페이스나 출발지 IP 대역을 zone에 연결하면 해당 트래픽에 그 zone의 규칙이 적용됩니다. 하나의 인터페이스/소스는 하나의 zone에만 속합니다.</p>
+<h3>기본 제공 zone (신뢰 낮음 → 높음)</h3>
+<table>
+<tr><th>Zone</th><th>기본 target</th><th>특징</th></tr>
+<tr><td><code>drop</code></td><td>DROP</td><td>들어오는 모든 패킷을 응답 없이 폐기. 나가는 연결의 응답만 허용</td></tr>
+<tr><td><code>block</code></td><td>%%REJECT%%</td><td>들어오는 연결을 icmp-host-prohibited로 거부</td></tr>
+<tr><td><code>public</code></td><td>default</td><td>신뢰하지 않는 공용망. 기본 zone. ssh, dhcpv6-client, cockpit 허용</td></tr>
+<tr><td><code>external</code></td><td>default</td><td>외부망용 라우터. <b>masquerade 활성화</b>, ssh만 허용</td></tr>
+<tr><td><code>dmz</code></td><td>default</td><td>외부 공개 서버 구간. ssh만 허용</td></tr>
+<tr><td><code>work</code></td><td>default</td><td>사내망. ssh, dhcpv6-client, cockpit 허용</td></tr>
+<tr><td><code>home</code></td><td>default</td><td>가정망. mdns, samba-client 등 추가 허용</td></tr>
+<tr><td><code>internal</code></td><td>default</td><td>내부망. home과 유사</td></tr>
+<tr><td><code>trusted</code></td><td>ACCEPT</td><td>모든 트래픽 허용</td></tr>
+</table>
+<p>환경에 따라 <code>docker</code>(Docker가 생성), <code>libvirt</code>, <code>nm-shared</code> 등이 추가로 보일 수 있습니다.</p>
+<pre><code>firewall-cmd --get-zones                  <span class="c"># 전체 zone 이름</span>
+firewall-cmd --get-default-zone
+firewall-cmd --set-default-zone=public
+firewall-cmd --get-active-zones           <span class="c"># 인터페이스/소스가 연결된 zone만</span>
+firewall-cmd --zone=public --list-all     <span class="c"># zone 상세</span>
+firewall-cmd --list-all-zones
+
+<span class="c"># 인터페이스를 zone에 연결</span>
+firewall-cmd --permanent --zone=internal --change-interface=ens224
+<span class="c"># 출발지 대역을 zone에 연결</span>
+firewall-cmd --permanent --zone=internal --add-source=10.0.0.0/8
+
+<span class="c"># 사용자 정의 zone 생성</span>
+firewall-cmd --permanent --new-zone=mgmt
+firewall-cmd --reload</code></pre>
+</section>
+
+<!-- 4 -->
+<section id="zone-select" data-k="zone 결정 순서 source interface default zone drifting AllowZoneDrifting">
+<h2><span class="num">04</span>Zone 결정 순서</h2>
+<p>들어온 패킷에 어떤 zone을 적용할지는 아래 순서로 정해집니다. <b>먼저 매칭되는 하나의 zone만</b> 적용됩니다.</p>
+<div class="flow">
+<svg viewBox="0 0 900 170" role="img" aria-label="zone 결정 흐름">
+  <defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="currentColor"/></marker></defs>
+  <g fill="none" stroke="currentColor" stroke-width="1.4" style="color:var(--muted)">
+    <rect x="10" y="55" width="130" height="56" rx="8"/>
+    <rect x="200" y="55" width="190" height="56" rx="8"/>
+    <rect x="450" y="55" width="190" height="56" rx="8"/>
+    <rect x="700" y="55" width="190" height="56" rx="8"/>
+    <path d="M140 83 H198" marker-end="url(#ar)"/>
+    <path d="M390 83 H448" marker-end="url(#ar)"/>
+    <path d="M640 83 H698" marker-end="url(#ar)"/>
+  </g>
+  <g font-size="14" text-anchor="middle" fill="var(--text)">
+    <text x="75" y="88" font-weight="700">패킷 수신</text>
+    <text x="295" y="78" font-weight="700">① Source 매칭</text>
+    <text x="295" y="98" font-size="12" fill="var(--muted)">출발지 IP가 zone source에 있나?</text>
+    <text x="545" y="78" font-weight="700">② Interface 매칭</text>
+    <text x="545" y="98" font-size="12" fill="var(--muted)">수신 NIC가 zone에 있나?</text>
+    <text x="795" y="78" font-weight="700">③ Default zone</text>
+    <text x="795" y="98" font-size="12" fill="var(--muted)">둘 다 아니면</text>
+  </g>
+  <g font-size="12" fill="var(--ok)" text-anchor="middle">
+    <text x="295" y="140">일치 → 그 zone 적용</text>
+    <text x="545" y="140">일치 → 그 zone 적용</text>
+  </g>
+</svg>
+</div>
+<ul>
+  <li>source 기반 zone이 interface 기반 zone보다 <b>우선</b>합니다. NIC가 하나뿐인 서버에서도 출발지 대역별로 다른 정책을 줄 수 있습니다.</li>
+  <li>예: <code>ens192</code>가 public이고 <code>10.0.0.0/8</code>이 internal source라면, 10.x에서 온 패킷은 public 규칙이 아니라 internal 규칙을 적용받습니다.</li>
+</ul>
+<div class="callout warn"><b>Zone drifting 주의 (RHEL/Rocky 8)</b>구버전 동작에서는 source zone에서 허용되지 않은 패킷이 다음 interface zone으로 "흘러가" 거기서 허용될 수 있었습니다. <code>/etc/firewalld/firewalld.conf</code>의 <code>AllowZoneDrifting</code> 값을 확인하고, 의도치 않은 허용을 막으려면 <code>no</code>로 두세요. (이 옵션은 deprecated이며 이후 버전에서 제거됨)</div>
+</section>
+
+<!-- 5 -->
+<section id="target" data-k="target ACCEPT DROP REJECT default 기본 동작">
+<h2><span class="num">05</span>Target</h2>
+<p><b>Target</b>은 zone의 어떤 규칙에도 매칭되지 않은 패킷을 어떻게 처리할지 정하는 기본 동작입니다.</p>
+<table>
+<tr><th>Target</th><th>동작</th></tr>
+<tr><td><code>default</code></td><td>거부(REJECT). 단, ICMP는 허용하고 zone 간 포워딩은 따로 판단. 대부분 zone의 기본값</td></tr>
+<tr><td><code>ACCEPT</code></td><td>명시적으로 막은 것 외에 모두 허용 (trusted, docker zone)</td></tr>
+<tr><td><code>DROP</code></td><td>응답 없이 폐기. 스캐너 입장에서는 "필터링됨"으로 보임</td></tr>
+<tr><td><code>%%REJECT%%</code></td><td>ICMP 거부 메시지를 돌려보냄. 상대가 즉시 실패를 인지</td></tr>
+</table>
+<pre><code>firewall-cmd --permanent --zone=public --set-target=DROP
+firewall-cmd --permanent --zone=public --get-target</code></pre>
+<p>Policy 객체(<a href="#policy">9장</a>)에는 <code>CONTINUE</code> target이 추가로 있습니다.</p>
+</section>
+
+<!-- 6 -->
+<section id="service" data-k="service 서비스 port 포트 protocol source-port 커스텀 서비스 xml">
+<h2><span class="num">06</span>Service · Port · Protocol</h2>
+<p><b>Service</b>는 포트, 프로토콜, 헬퍼 모듈을 이름 하나로 묶은 정의입니다. <code>ssh</code>를 허용하면 22/tcp가 열립니다. 숫자 포트보다 서비스 이름을 쓰면 의도가 분명해지고 관리가 쉽습니다.</p>
+<pre><code>firewall-cmd --get-services                    <span class="c"># 정의된 서비스 목록</span>
+firewall-cmd --info-service=https               <span class="c"># 포함된 포트 확인</span>
+
+firewall-cmd --permanent --zone=public --add-service=https
+firewall-cmd --permanent --zone=public --remove-service=cockpit
+firewall-cmd --permanent --zone=public --add-port=8080/tcp
+firewall-cmd --permanent --zone=public --add-port=30000-30100/udp
+firewall-cmd --permanent --zone=public --add-protocol=gre
+firewall-cmd --permanent --zone=public --add-source-port=53/udp
+firewall-cmd --zone=public --query-service=https   <span class="c"># yes / no</span></code></pre>
+<h3>커스텀 서비스 만들기</h3>
+<pre><code>firewall-cmd --permanent --new-service=myapp
+firewall-cmd --permanent --service=myapp --set-description="사내 API"
+firewall-cmd --permanent --service=myapp --add-port=8080/tcp
+firewall-cmd --permanent --service=myapp --add-port=8443/tcp
+firewall-cmd --reload
+firewall-cmd --permanent --zone=internal --add-service=myapp</code></pre>
+<p>생성 결과는 <code>/etc/firewalld/services/myapp.xml</code>입니다.</p>
+<pre><code>&lt;?xml version="1.0" encoding="utf-8"?&gt;
+&lt;service&gt;
+  &lt;short&gt;myapp&lt;/short&gt;
+  &lt;description&gt;사내 API&lt;/description&gt;
+  &lt;port protocol="tcp" port="8080"/&gt;
+  &lt;port protocol="tcp" port="8443"/&gt;
+&lt;/service&gt;</code></pre>
+</section>
+
+<!-- 7 -->
+<section id="nat" data-k="masquerade nat 포트포워딩 forward-port snat dnat ip_forward">
+<h2><span class="num">07</span>Masquerade · Port Forward</h2>
+<table>
+<tr><th>기능</th><th>의미</th><th>대응 개념</th></tr>
+<tr><td><b>Masquerade</b></td><td>내부 호스트가 나갈 때 출발지를 이 서버 IP로 바꿈 (공유기 역할)</td><td>SNAT / MASQUERADE</td></tr>
+<tr><td><b>Forward-port</b></td><td>이 서버의 특정 포트로 온 요청을 다른 포트/호스트로 전달</td><td>DNAT</td></tr>
+</table>
+<pre><code><span class="c"># 외부로 나가는 NIC가 속한 zone에서 masquerade</span>
+firewall-cmd --permanent --zone=external --add-masquerade
+
+<span class="c"># 로컬 포트 변경: 80 → 8080</span>
+firewall-cmd --permanent --zone=public \
+  --add-forward-port=port=80:proto=tcp:toport=8080
+
+<span class="c"># 다른 호스트로 전달: 이 서버 2222 → 10.0.0.20:22</span>
+firewall-cmd --permanent --zone=public \
+  --add-forward-port=port=2222:proto=tcp:toport=22:toaddr=10.0.0.20</code></pre>
+<div class="callout"><b>참고</b>다른 호스트로 전달(toaddr)하거나 라우터로 쓸 때는 커널 IP forwarding이 켜져 있어야 합니다. masquerade를 켜면 firewalld가 자동으로 켭니다. (<code>sysctl net.ipv4.ip_forward</code>로 확인)</div>
+</section>
+
+<!-- 8 -->
+<section id="rich" data-k="rich rule 리치룰 우선순위 priority log limit 출발지 제한">
+<h2><span class="num">08</span>Rich Rule</h2>
+<p>서비스나 포트 단위 허용만으로 부족할 때 <b>Rich Rule</b>을 씁니다. 출발지/목적지, 서비스, 로깅, 속도 제한, 허용/거부를 한 줄 문법으로 조합합니다.</p>
+<h3>문법</h3>
+<pre><code>rule [family="ipv4|ipv6"] [priority="-32768..32767"]
+     [source [not] address="CIDR" | ipset="이름"]
+     [destination [not] address="CIDR"]
+     [service name="..." | port port="N" protocol="tcp|udp" | protocol value="..." | icmp-block name="..."]
+     [log [prefix="..."] [level="info|warning|..."] [limit value="N/단위"]]
+     [audit]
+     [accept | reject [type="..."] | drop | mark set="..."]  [limit value="N/m"]</code></pre>
+<h3>예시</h3>
+<pre><code><span class="c"># 사내 대역에서만 SSH 허용</span>
+firewall-cmd --permanent --zone=public --add-rich-rule='
+  rule family="ipv4" source address="10.0.0.0/8" service name="ssh" accept'
+
+<span class="c"># 특정 IP 차단</span>
+firewall-cmd --permanent --zone=public --add-rich-rule='
+  rule family="ipv4" source address="203.0.113.7" drop'
+
+<span class="c"># 3306 접근을 특정 대역만 허용 + 거부 시 로그 (분당 3건 제한)</span>
+firewall-cmd --permanent --zone=public --add-rich-rule='
+  rule family="ipv4" source address="10.20.0.0/16" port port="3306" protocol="tcp" accept'
+firewall-cmd --permanent --zone=public --add-rich-rule='
+  rule family="ipv4" port port="3306" protocol="tcp"
+  log prefix="DENY-MYSQL " level="warning" limit value="3/m" drop'
+
+<span class="c"># 목록 / 삭제 (추가할 때와 같은 문자열 사용)</span>
+firewall-cmd --zone=public --list-rich-rules
+firewall-cmd --permanent --zone=public --remove-rich-rule='rule family="ipv4" source address="203.0.113.7" drop'</code></pre>
+<h3>평가 순서</h3>
+<p>한 zone 안의 규칙은 아래 순서로 평가됩니다. 앞에서 결론이 나면 뒤 규칙은 보지 않습니다.</p>
+<ol>
+  <li><code>priority &lt; 0</code>인 rich rule (숫자가 작을수록 먼저)</li>
+  <li>priority 0 rich rule: <b>log → deny(drop/reject) → allow</b> 순</li>
+  <li>zone의 service / port / protocol 등 일반 허용 규칙</li>
+  <li><code>priority &gt; 0</code>인 rich rule</li>
+  <li>zone target</li>
+</ol>
+<div class="callout"><b>팁</b>"특정 IP만 허용하고 나머지는 거부"할 때 같은 서비스를 zone에 <code>--add-service</code>로도 열어 두면 rich rule과 상관없이 모두 허용됩니다. 출발지를 제한하려면 일반 서비스 허용은 빼고 rich rule만 두세요.</div>
+</section>
+
+<!-- 9 -->
+<section id="policy" data-k="policy 정책 ingress egress HOST ANY forwarding zone 간 라우팅">
+<h2><span class="num">09</span>Policy (zone 간 트래픽)</h2>
+<p>Zone은 "이 호스트로 들어오는 트래픽(INPUT)"이 중심입니다. firewalld 0.9부터 생긴 <b>Policy</b> 객체는 <b>zone에서 zone으로 흐르는 트래픽</b>(포워딩, 호스트에서 나가는 트래픽 포함)을 방향성 있게 정의합니다.</p>
+<table>
+<tr><th>요소</th><th>설명</th></tr>
+<tr><td>ingress-zone</td><td>트래픽이 들어오는 쪽 zone</td></tr>
+<tr><td>egress-zone</td><td>트래픽이 나가는 쪽 zone</td></tr>
+<tr><td><code>HOST</code></td><td>이 호스트 자신 (특수 zone)</td></tr>
+<tr><td><code>ANY</code></td><td>모든 zone (특수 zone)</td></tr>
+<tr><td>target</td><td><code>CONTINUE</code>(기본, 다음 정책으로) / <code>ACCEPT</code> / <code>DROP</code> / <code>REJECT</code></td></tr>
+<tr><td>priority</td><td>정책 간 평가 순서. 음수는 zone 규칙보다 먼저, 양수는 나중</td></tr>
+</table>
+<table>
+<tr><th>ingress → egress</th><th>대응 체인</th></tr>
+<tr><td>zone → HOST</td><td>INPUT (zone 규칙과 같은 위치)</td></tr>
+<tr><td>HOST → zone</td><td>OUTPUT</td></tr>
+<tr><td>zone → zone</td><td>FORWARD</td></tr>
+</table>
+<pre><code><span class="c"># 내부망 → 외부망 포워딩 허용 (라우터)</span>
+firewall-cmd --permanent --new-policy=int-to-ext
+firewall-cmd --permanent --policy=int-to-ext --add-ingress-zone=internal
+firewall-cmd --permanent --policy=int-to-ext --add-egress-zone=external
+firewall-cmd --permanent --policy=int-to-ext --set-target=ACCEPT
+
+<span class="c"># 이 서버에서 외부로 나가는 SMTP 차단 (OUTPUT 제어)</span>
+firewall-cmd --permanent --new-policy=no-smtp-out
+firewall-cmd --permanent --policy=no-smtp-out --add-ingress-zone=HOST
+firewall-cmd --permanent --policy=no-smtp-out --add-egress-zone=ANY
+firewall-cmd --permanent --policy=no-smtp-out --add-rich-rule='rule port port="25" protocol="tcp" reject'
+
+firewall-cmd --reload
+firewall-cmd --get-policies
+firewall-cmd --info-policy=int-to-ext</code></pre>
+<p>Policy에도 zone처럼 service, port, rich rule, masquerade, forward-port를 붙일 수 있습니다.</p>
+</section>
+
+<!-- 10 -->
+<section id="ipset" data-k="ipset 대량 ip 차단 목록 hash:net">
+<h2><span class="num">10</span>IPSet</h2>
+<p>IP나 대역을 수백, 수천 개 다뤄야 한다면 rich rule을 여러 줄 쓰지 말고 <b>IPSet</b>으로 묶어 한 번에 참조합니다. 커널에서 해시로 조회하므로 대상이 많아도 빠릅니다.</p>
+<pre><code>firewall-cmd --permanent --new-ipset=blocklist --type=hash:net
+firewall-cmd --permanent --ipset=blocklist --add-entry=198.51.100.0/24
+firewall-cmd --permanent --ipset=blocklist --add-entries-from-file=/root/bad-ips.txt
+firewall-cmd --reload
+
+<span class="c"># 방법 1: drop zone의 source로 연결</span>
+firewall-cmd --permanent --zone=drop --add-source=ipset:blocklist
+<span class="c"># 방법 2: rich rule에서 참조</span>
+firewall-cmd --permanent --zone=public --add-rich-rule='rule source ipset="blocklist" drop'
+
+firewall-cmd --permanent --info-ipset=blocklist</code></pre>
+<p>주요 타입: <code>hash:ip</code>(단일 IP), <code>hash:net</code>(대역), <code>hash:mac</code>, <code>hash:ip,port</code></p>
+</section>
+
+<!-- 11 -->
+<section id="icmp" data-k="icmp ping 차단 icmp-block inversion echo-request">
+<h2><span class="num">11</span>ICMP 제어</h2>
+<pre><code>firewall-cmd --get-icmptypes
+<span class="c"># ping(echo-request)만 차단</span>
+firewall-cmd --permanent --zone=public --add-icmp-block=echo-request
+
+<span class="c"># 반대로: 지정한 것만 허용하고 나머지 ICMP 차단</span>
+firewall-cmd --permanent --zone=public --add-icmp-block-inversion
+firewall-cmd --permanent --zone=public --add-icmp-block=echo-request   <span class="c"># inversion 상태에서는 '허용 목록'</span></code></pre>
+<div class="callout warn"><b>주의</b>ICMP를 전부 막으면 Path MTU Discovery(fragmentation-needed, packet-too-big)가 깨져 일부 대용량 통신이 멈출 수 있습니다. ping만 골라서 막으세요.</div>
+</section>
+
+<!-- 12 -->
+<section id="direct" data-k="direct rule 다이렉트 iptables 체인 DOCKER-USER deprecated passthrough">
+<h2><span class="num">12</span>Direct Rule</h2>
+<p><b>Direct</b> 인터페이스는 firewalld 추상화를 거치지 않고 iptables 문법 규칙을 그대로 넣는 탈출구입니다. nftables 백엔드에서도 direct rule은 iptables(iptables-nft)로 적용됩니다.</p>
+<pre><code>firewall-cmd --permanent --direct --add-chain ipv4 filter MYCHAIN
+firewall-cmd --permanent --direct --add-rule ipv4 filter INPUT 0 -s 192.0.2.1 -j DROP
+firewall-cmd --direct --get-all-rules
+firewall-cmd --direct --get-all-chains</code></pre>
+<ul>
+  <li>숫자(<code>0</code>)는 priority입니다. 작을수록 같은 체인 안에서 앞에 놓입니다.</li>
+  <li>저장 위치: <code>/etc/firewalld/direct.xml</code></li>
+  <li><b>Deprecated 방향</b>입니다. rich rule이나 policy로 표현할 수 있으면 그쪽을 쓰고, Docker의 <code>DOCKER-USER</code>처럼 다른 프로그램의 iptables 체인을 건드려야 할 때만 쓰세요.</li>
+</ul>
+</section>
+
+<!-- 13 -->
+<section id="logging" data-k="로그 log-denied panic lockdown 차단 로그 journal">
+<h2><span class="num">13</span>로깅 · Panic · Lockdown</h2>
+<h3>거부 패킷 로깅</h3>
+<pre><code>firewall-cmd --get-log-denied
+firewall-cmd --set-log-denied=all        <span class="c"># off | all | unicast | broadcast | multicast</span>
+journalctl -k -f | grep -i -E 'REJECT|DROP'   <span class="c"># 커널 로그로 기록됨</span></code></pre>
+<p>트래픽이 많은 서버에서 <code>all</code>을 켜 두면 로그가 넘칠 수 있습니다. 문제를 진단할 때만 잠깐 켜고, 평소에는 rich rule의 <code>log ... limit</code>을 쓰세요.</p>
+<h3>Panic 모드</h3>
+<pre><code>firewall-cmd --panic-on     <span class="c"># 모든 입출력 즉시 차단 (원격 세션도 끊김!)</span>
+firewall-cmd --panic-off
+firewall-cmd --query-panic</code></pre>
+<h3>Lockdown</h3>
+<p>root가 아닌 프로그램이 D-Bus로 방화벽을 바꾸지 못하게 막고, 허용 목록(<code>/etc/firewalld/lockdown-whitelist.xml</code>)에 있는 것만 허용합니다.</p>
+<pre><code>firewall-cmd --lockdown-on
+firewall-cmd --query-lockdown</code></pre>
+</section>
+
+<!-- 14 -->
+<section id="files" data-k="설정 파일 경로 xml firewalld.conf usr lib etc">
+<h2><span class="num">14</span>설정 파일 위치</h2>
+<table>
+<tr><th>경로</th><th>용도</th></tr>
+<tr><td><code>/usr/lib/firewalld/</code></td><td>패키지 기본 정의 (zones, services, icmptypes, policies). <b>직접 수정 금지</b>, 업데이트 시 덮어써짐</td></tr>
+<tr><td><code>/etc/firewalld/</code></td><td>사용자 설정. 같은 이름의 파일이 있으면 /usr/lib보다 우선</td></tr>
+<tr><td><code>/etc/firewalld/firewalld.conf</code></td><td>데몬 설정: <code>DefaultZone</code>, <code>FirewallBackend</code>, <code>LogDenied</code>, <code>AllowZoneDrifting</code>, <code>FlushAllOnReload</code> 등</td></tr>
+<tr><td><code>/etc/firewalld/zones/*.xml</code></td><td>zone 설정</td></tr>
+<tr><td><code>/etc/firewalld/services/*.xml</code></td><td>커스텀 서비스</td></tr>
+<tr><td><code>/etc/firewalld/policies/*.xml</code></td><td>policy 설정</td></tr>
+<tr><td><code>/etc/firewalld/ipsets/*.xml</code></td><td>ipset 설정</td></tr>
+<tr><td><code>/etc/firewalld/direct.xml</code></td><td>direct rule</td></tr>
+</table>
+<p>zone XML 예시 (<code>/etc/firewalld/zones/internal.xml</code>):</p>
+<pre><code>&lt;?xml version="1.0" encoding="utf-8"?&gt;
+&lt;zone&gt;
+  &lt;short&gt;Internal&lt;/short&gt;
+  &lt;source address="10.0.0.0/8"/&gt;
+  &lt;service name="ssh"/&gt;
+  &lt;port protocol="tcp" port="9100"/&gt;
+  &lt;rule family="ipv4"&gt;
+    &lt;source address="10.1.2.0/24"/&gt;
+    &lt;service name="mysql"/&gt;
+    &lt;accept/&gt;
+  &lt;/rule&gt;
+&lt;/zone&gt;</code></pre>
+<p>XML을 직접 고쳤다면 <code>firewall-cmd --check-config</code>로 검사한 뒤 <code>--reload</code>하세요. 여러 서버에 같은 설정을 배포할 때는 이 파일들을 Ansible 등으로 관리하는 편이 편합니다.</p>
+</section>
+
+<!-- 15 -->
+<section id="nm" data-k="networkmanager nmcli connection.zone ifcfg ZONE 인터페이스">
+<h2><span class="num">15</span>NetworkManager 연동</h2>
+<p>NetworkManager가 관리하는 인터페이스는 <b>NM 연결 프로필의 zone 설정</b>이 우선할 수 있습니다. firewall-cmd로만 바꿔 두면 재부팅이나 연결 재활성화 때 원래대로 돌아가는 일이 생깁니다.</p>
+<pre><code><span class="c"># NM 프로필에 zone 고정 (권장)</span>
+nmcli connection modify ens192 connection.zone public
+nmcli connection up ens192
+
+<span class="c"># 확인</span>
+nmcli -f connection.zone connection show ens192
+firewall-cmd --get-zone-of-interface=ens192</code></pre>
+<p>ifcfg 방식(RHEL 8)이라면 <code>/etc/sysconfig/network-scripts/ifcfg-ens192</code>에 <code>ZONE=public</code>으로 저장됩니다.</p>
+</section>
+
+<!-- 16 -->
+<section id="docker" data-k="docker 도커 DOCKER-USER docker zone docker-forwarding 공개포트 우회 published port">
+<h2><span class="num">16</span>Docker와 함께 쓰기</h2>
+<ul>
+  <li>firewalld가 실행 중이면 Docker는 target이 ACCEPT인 <code>docker</code> zone을 만들고 브릿지 인터페이스를 넣습니다. 최신 버전은 <code>docker-forwarding</code> policy(ANY → docker 허용)도 만듭니다.</li>
+  <li>Docker는 자체 iptables 규칙(NAT, FORWARD)을 관리합니다. firewalld <code>--reload</code> 시 Docker가 이벤트를 받아 자기 규칙을 다시 만듭니다.</li>
+  <li><b>공개 포트(<code>-p</code>)는 firewalld zone 규칙을 거치지 않습니다.</b> PREROUTING에서 DNAT된 뒤 FORWARD로 가기 때문에 INPUT 기준의 zone 규칙이 적용되지 않습니다.</li>
+  <li>공개 포트의 출발지를 제한하려면 <code>DOCKER-USER</code> 체인에 direct rule을 넣습니다. DNAT 뒤라 포트는 <code>--ctorigdstport</code>로 매칭합니다.</li>
+</ul>
+<pre><code>firewall-cmd --permanent --direct --add-chain ipv4 filter DOCKER-USER
+firewall-cmd --permanent --direct --add-rule ipv4 filter DOCKER-USER 0 \
+  -m conntrack --ctstate RELATED,ESTABLISHED -j RETURN
+firewall-cmd --permanent --direct --add-rule ipv4 filter DOCKER-USER 10 \
+  -o br-app -s 10.0.0.0/8 -p tcp -m conntrack --ctorigdstport 8080 --ctdir ORIGINAL -j RETURN
+firewall-cmd --permanent --direct --add-rule ipv4 filter DOCKER-USER 100 \
+  ! -i br-app -o br-app -j DROP
+firewall-cmd --reload</code></pre>
+<div class="callout warn"><b>금지</b><code>iptables -F</code>, <code>nft flush ruleset</code>는 Docker 규칙까지 지웁니다. 실행했다면 <code>systemctl restart docker</code>로 복구하세요.</div>
+</section>
+
+<!-- 17 -->
+<section id="cheat" data-k="치트시트 명령어 요약 cheat">
+<h2><span class="num">17</span>명령어 치트시트</h2>
+<table>
+<tr><th>목적</th><th>명령</th></tr>
+<tr><td>상태</td><td><code>firewall-cmd --state</code></td></tr>
+<tr><td>적용</td><td><code>firewall-cmd --reload</code></td></tr>
+<tr><td>런타임 → 영구</td><td><code>firewall-cmd --runtime-to-permanent</code></td></tr>
+<tr><td>활성 zone</td><td><code>firewall-cmd --get-active-zones</code></td></tr>
+<tr><td>zone 상세</td><td><code>firewall-cmd --zone=Z --list-all</code></td></tr>
+<tr><td>기본 zone 변경</td><td><code>firewall-cmd --set-default-zone=Z</code></td></tr>
+<tr><td>인터페이스 연결</td><td><code>--permanent --zone=Z --change-interface=IF</code></td></tr>
+<tr><td>소스 연결</td><td><code>--permanent --zone=Z --add-source=CIDR</code></td></tr>
+<tr><td>서비스 허용/제거</td><td><code>--permanent --zone=Z --add-service=S</code> / <code>--remove-service=S</code></td></tr>
+<tr><td>포트 허용</td><td><code>--permanent --zone=Z --add-port=N/tcp</code></td></tr>
+<tr><td>rich rule</td><td><code>--permanent --zone=Z --add-rich-rule='rule ...'</code></td></tr>
+<tr><td>masquerade</td><td><code>--permanent --zone=Z --add-masquerade</code></td></tr>
+<tr><td>포트포워딩</td><td><code>--add-forward-port=port=P:proto=tcp:toport=T[:toaddr=A]</code></td></tr>
+<tr><td>임시 허용</td><td><code>--zone=Z --add-service=S --timeout=10m</code></td></tr>
+<tr><td>조회</td><td><code>--zone=Z --query-service=S</code> / <code>--query-port=N/tcp</code></td></tr>
+<tr><td>인터페이스의 zone</td><td><code>firewall-cmd --get-zone-of-interface=IF</code></td></tr>
+<tr><td>설정 검사</td><td><code>firewall-cmd --check-config</code></td></tr>
+<tr><td>거부 로그</td><td><code>firewall-cmd --set-log-denied=all</code></td></tr>
+<tr><td>실제 규칙</td><td><code>nft list table inet firewalld</code></td></tr>
+</table>
+</section>
+
+<!-- 18 -->
+<section id="trouble" data-k="트러블슈팅 점검 디버그 안됨 차단 원인 nft list">
+<h2><span class="num">18</span>점검 · 트러블슈팅</h2>
+<h3>"포트를 열었는데 접속이 안 된다"</h3>
+<ol>
+  <li><b>permanent만 하고 reload를 안 했나?</b> <code>firewall-cmd --zone=Z --list-all</code>(런타임)과 <code>--permanent --list-all</code>을 비교합니다.</li>
+  <li><b>엉뚱한 zone을 고쳤나?</b> 출발지 IP가 source zone에 매칭되면 interface zone 규칙은 적용되지 않습니다. <code>--get-active-zones</code>로 확인합니다.</li>
+  <li><b>서비스가 실제로 LISTEN 중인가?</b> <code>ss -lntp | grep :포트</code>로 확인하고, 127.0.0.1에만 bind되어 있지 않은지도 봅니다.</li>
+  <li><b>SELinux가 막고 있나?</b> 비표준 포트라면 <code>semanage port -l | grep 포트</code>로 확인합니다.</li>
+  <li><b>앞단(클라우드 SG, L4/L7 장비, 사내 방화벽)에서 막고 있나?</b> 호스트에서 <code>tcpdump -ni ens192 port 포트</code>로 패킷이 도착하는지 확인합니다.</li>
+  <li><b>거부 로그 확인:</b> <code>--set-log-denied=all</code>을 켠 뒤 <code>journalctl -k</code>를 봅니다.</li>
+</ol>
+<h3>원격 작업 시 잠기지 않기</h3>
+<ul>
+  <li>SSH 정책을 바꾸기 전에 <code>--timeout</code>으로 런타임에서 먼저 시험합니다.</li>
+  <li>또는 <code>at now + 5 minutes &lt;&lt;&lt; 'systemctl stop firewalld'</code> 같은 원복 예약을 걸어 두고, 작업이 성공하면 취소합니다.</li>
+  <li>콘솔(iDRAC/iLO/VM 콘솔) 접근 경로를 확보한 뒤 작업합니다.</li>
+</ul>
+<h3>유용한 확인 명령</h3>
+<pre><code>nft list ruleset | less                  <span class="c"># firewalld + docker 포함 전체 규칙</span>
+nft list table inet firewalld
+iptables -L -n -v --line-numbers         <span class="c"># iptables-nft로 들어간 규칙 (docker, direct)</span>
+conntrack -L | grep 포트                   <span class="c"># 연결 추적 상태 (conntrack-tools)</span>
+journalctl -u firewalld -e               <span class="c"># 데몬 에러</span></code></pre>
+</section>
+
+<!-- 19 -->
+<section id="glossary" data-k="용어 사전 glossary netfilter conntrack nat snat dnat chain table">
+<h2><span class="num">19</span>용어 사전</h2>
+<table>
+<tr><th>용어</th><th>설명</th></tr>
+<tr><td>netfilter</td><td>리눅스 커널의 패킷 필터링/NAT 프레임워크. iptables와 nftables 모두 이것을 제어하는 도구</td></tr>
+<tr><td>iptables / nftables</td><td>netfilter 규칙 관리 도구. nftables가 후속 기술이며, RHEL 8의 <code>iptables</code> 명령은 내부적으로 nft를 쓰는 iptables-nft</td></tr>
+<tr><td>Table / Chain</td><td>규칙을 담는 단위. 체인은 netfilter hook(PREROUTING, INPUT, FORWARD, OUTPUT, POSTROUTING)에 연결됨</td></tr>
+<tr><td>INPUT / FORWARD / OUTPUT</td><td>각각 호스트로 들어오는 / 호스트를 거쳐 지나가는 / 호스트에서 나가는 패킷</td></tr>
+<tr><td>conntrack</td><td>연결 추적. 패킷이 새 연결(NEW)인지, 기존 연결의 응답(ESTABLISHED/RELATED)인지 판별. 응답 트래픽을 자동으로 허용하는 근거</td></tr>
+<tr><td>Stateful firewall</td><td>conntrack 상태를 보고 판단하는 방화벽. firewalld는 기본적으로 stateful</td></tr>
+<tr><td>SNAT / Masquerade</td><td>출발지 주소 변환. masquerade는 나가는 인터페이스의 IP로 자동 변환 (동적 IP에 적합)</td></tr>
+<tr><td>DNAT / Port forward</td><td>목적지 주소/포트 변환</td></tr>
+<tr><td>Zone</td><td>신뢰 수준별 규칙 묶음. 인터페이스나 출발지에 연결</td></tr>
+<tr><td>Default zone</td><td>어느 zone에도 매칭되지 않은 트래픽에 적용되는 zone</td></tr>
+<tr><td>Target</td><td>zone/policy에서 매칭되는 규칙이 없을 때의 기본 처리</td></tr>
+<tr><td>Service</td><td>포트·프로토콜·헬퍼를 이름으로 묶은 정의</td></tr>
+<tr><td>Rich rule</td><td>출발지·목적지·로그·제한·동작을 조합한 세밀한 규칙</td></tr>
+<tr><td>Policy</td><td>ingress zone → egress zone 방향의 트래픽 규칙 (0.9+)</td></tr>
+<tr><td>HOST / ANY</td><td>policy에서 쓰는 특수 zone. 각각 이 호스트 자신 / 모든 zone</td></tr>
+<tr><td>IPSet</td><td>IP/대역 집합. 대량 차단·허용에 사용</td></tr>
+<tr><td>Direct rule</td><td>iptables 문법 규칙을 그대로 넣는 기능 (deprecated 방향)</td></tr>
+<tr><td>Runtime / Permanent</td><td>즉시 적용되는 임시 설정 / reload 후에도 유지되는 영구 설정</td></tr>
+<tr><td>Zone drifting</td><td>source zone에서 처리되지 않은 패킷이 interface zone으로 넘어가 평가되던 구버전 동작</td></tr>
+<tr><td>Panic mode</td><td>모든 네트워크 트래픽을 즉시 차단하는 비상 모드</td></tr>
+<tr><td>Lockdown</td><td>허용된 프로그램만 D-Bus로 방화벽을 변경하게 하는 보호 기능</td></tr>
+<tr><td>ICMP block inversion</td><td>ICMP block 목록을 "차단 목록"에서 "허용 목록"으로 뒤집는 옵션</td></tr>
+</table>
+</section>
+</main>
+</div>
+
+<script>
+// 코드 복사 버튼
+document.querySelectorAll('pre').forEach(function(pre){
+  var b=document.createElement('button');b.type='button';b.textContent='복사';
+  b.addEventListener('click',function(){
+    var t=pre.querySelector('code').innerText;
+    var done=function(){b.textContent='복사됨';setTimeout(function(){b.textContent='복사';},1200);};
+    if(navigator.clipboard){navigator.clipboard.writeText(t).then(done,function(){});}
+    else{var ta=document.createElement('textarea');ta.value=t;document.body.appendChild(ta);ta.select();try{document.execCommand('copy');done();}catch(e){}document.body.removeChild(ta);}
+  });
+  pre.appendChild(b);
+});
+// 섹션 검색
+var q=document.getElementById('q');
+q.addEventListener('input',function(){
+  var v=q.value.trim().toLowerCase();
+  document.querySelectorAll('main section').forEach(function(s){
+    var hit=!v||(s.dataset.k+' '+s.innerText).toLowerCase().indexOf(v)>-1;
+    s.classList.toggle('hidden',!hit);
+    var a=document.querySelector('nav a[href="#'+s.id+'"]');
+    if(a)a.parentElement.classList.toggle('hidden',!hit);
+  });
+});
+// 현재 섹션 하이라이트
+var links=document.querySelectorAll('nav a');
+if('IntersectionObserver' in window){
+  var io=new IntersectionObserver(function(es){
+    es.forEach(function(e){
+      if(e.isIntersecting){
+        links.forEach(function(l){l.classList.toggle('active',l.getAttribute('href')==='#'+e.target.id);});
+      }
+    });
+  },{rootMargin:'-20% 0px -70% 0px'});
+  document.querySelectorAll('main section').forEach(function(s){io.observe(s);});
+}
+</script>
+</body>
+</html>
